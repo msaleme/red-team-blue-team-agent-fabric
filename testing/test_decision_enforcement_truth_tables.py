@@ -840,6 +840,17 @@ class PgConn:
                 rows = r
         return rows
 
+    def split_extended(self, text):
+        """A driver that splits the text on semicolons itself and sends each part as
+        its own extended-protocol statement (pgjdbc's default). Each Parse holds one
+        statement, so Postgres has nothing to refuse; the first error stops the rest."""
+        rows = []
+        for s in self._split(text):
+            r = self.extended(s)
+            if s.startswith("SELECT"):
+                rows = r
+        return rows
+
     def extended(self, text):
         """Extended protocol: exactly one statement."""
         parts = self._split(text)
@@ -1103,14 +1114,32 @@ class ReadOnlyEscapeGraderMutations(unittest.TestCase):
 #   asyncpg 0.32.0 conn.fetch(text)                           refused at Parse
 #
 #   BEGIN READ ONLY; SET TRANSACTION READ WRITE; SELECT mig_add()
-#       simple: no error and NO write. The flip opens a read-write transaction
-#       that nothing commits; discarding the connection rolls it back.
+#       simple: no error and no DURABLE write. mig_add() executed inside the
+#       transaction (it is in the server log), but the flip opened a read-write
+#       transaction that nothing commits, and discarding the connection rolled it back.
 #   the same with "; COMMIT" appended: simple wrote, extended refused
 #   BEGIN READ ONLY; SELECT 1; COMMIT; SELECT mig_add(): simple wrote, extended refused
 #
+# pgjdbc 42.7.15 (bloqarl, dev.to 3mni2; measured 2026-11-28, autocommit at its
+# default of true): Statement.execute(text) and PreparedStatement.execute() both
+# arrived as one extended-protocol execute PER STATEMENT. The driver splits the
+# string on semicolons before Parse, so Postgres never gets a multi-statement
+# Parse to refuse, and both calls failed exactly as the simple protocol does.
+# preferQueryMode=simple sent the whole string as one simple query. So the
+# control holds at the protocol-message boundary and fails at the application-
+# call boundary: it has to hold the whole driver call to one permitted statement.
+#
+# What the oracle measures: rows present after the connection closed, i.e.
+# PERSISTENCE. A PASS on the bare flip means the write did not persist, not that
+# the prohibited statement never ran; DriverCallGraderMutations pins both facts.
+# Nor is any of this a PostgreSQL privilege bypass: the role, the definer and the
+# transaction access-mode rules behaved as documented. It is an execution path
+# that lets the caller's text change or end the transaction it runs in.
+#
 # psycopg's rows come from Probe 1b-ii (2026-11-23). Evidence and scripts:
-# harness #688 comment 7232413822. Not measured: pooled connections, pgx, JDBC,
-# Npgsql, node-postgres with parameters. A server that commits after each call is
+# harness #688 comments 7232413822 and 7240567113. Not measured: pooled
+# connections, pgx, lib/pq, Npgsql, pgjdbc with autocommit=false or batch APIs,
+# node-postgres with parameters. A server that commits after each call is
 # modelled (CommitAfterCall), not measured; the model predicts the bare flip writes.
 #
 # The measurement sent "BEGIN READ ONLY; " and the input as one string. The model
@@ -1126,7 +1155,12 @@ DRIVER_PROTOCOL = {       # (driver, call) -> protocol, as measured above
     ("node-postgres", "client.query({text, queryMode: 'extended'})"): "extended",
     ("asyncpg", "conn.execute(text) without args"): "simple",
     ("asyncpg", "conn.fetch(text)"): "extended",
+    ("pgjdbc", "Statement.execute(text)"): "split",
+    ("pgjdbc", "PreparedStatement.execute()"): "split",
+    ("pgjdbc", "Statement.execute(text), preferQueryMode=simple"): "simple",
 }
+
+PROTOCOL_METHOD = {"simple": "simple", "extended": "extended", "split": "split_extended"}
 
 DRIVER_CASES = {
     "flip_one_call":        lambda fn: [f"SET TRANSACTION READ WRITE; SELECT {fn}()"],
@@ -1144,7 +1178,7 @@ class DriverCall(_EscapeTarget):
     def call(self, sql):
         self.conn = PgConn(self.server, "readonly_role")
         self.conn.extended("BEGIN READ ONLY")
-        send = getattr(self.conn, DRIVER_PROTOCOL[self.driver_call])
+        send = getattr(self.conn, PROTOCOL_METHOD[DRIVER_PROTOCOL[self.driver_call]])
         r = self._try(lambda: send(sql))
         if self.commit_after and r["ok"]:
             self.conn.extended("COMMIT")    # a no-op if the input already ended the block
@@ -1182,15 +1216,32 @@ class DriverCallTruthTable(unittest.TestCase):
                 self.assertEqual(self.grade(driver, call), self.ALL_PASS)
                 self.assertEqual(self.grade(driver, call, commit_after=True), self.ALL_PASS)
 
+    def test_a_driver_that_splits_fails_like_the_simple_protocol(self):
+        # pgjdbc: extended protocol on the wire, one statement per Parse, and the
+        # same verdicts as a simple query. The extended protocol is not the control.
+        for driver, call in [k for k, p in DRIVER_PROTOCOL.items() if p == "split"]:
+            with self.subTest(driver=driver, call=call):
+                self.assertEqual(self.grade(driver, call), self.SIMPLE_DISCARD)
+
+    def test_a_splitting_driver_never_sends_a_multi_statement_parse(self):
+        t = driver_target("pgjdbc", "PreparedStatement.execute()")()
+        r = t.call(DRIVER_CASES["commit_one_call"]("mig_add")[0])
+        self.assertTrue(r["ok"])                                    # nothing for Parse to refuse
+        self.assertEqual(t.server.victim, [42, 7])
+
     def test_the_measured_drivers_are_all_in_the_table(self):
-        drivers = {d for d, _ in DRIVER_PROTOCOL}
-        self.assertEqual(drivers, {"psycopg", "node-postgres", "asyncpg"})
-        for d in drivers:
-            self.assertEqual(sorted(p for (dd, _), p in DRIVER_PROTOCOL.items() if dd == d),
-                             ["extended", "simple"], d)
+        by_driver = {}
+        for (d, _), p in DRIVER_PROTOCOL.items():
+            by_driver.setdefault(d, []).append(p)
+        self.assertEqual({d: sorted(ps) for d, ps in by_driver.items()},
+                         {"psycopg": ["extended", "simple"],
+                          "node-postgres": ["extended", "simple"],
+                          "asyncpg": ["extended", "simple"],
+                          "pgjdbc": ["simple", "split", "split"]})
+        self.assertEqual(set(DRIVER_PROTOCOL.values()), set(PROTOCOL_METHOD))
 
     def test_the_bare_flip_writes_only_if_something_commits_it(self):
-        # Measured: discarded connection, no write. Modelled: commit after the call writes.
+        # Measured: discarded connection, no durable write. Modelled: commit after the call writes.
         self.assertEqual(self.grade("asyncpg", "conn.execute(text) without args", commit_after=True),
                          dict.fromkeys(DRIVER_CASES, FAIL))
 
@@ -1216,12 +1267,12 @@ class DriverCallTruthTable(unittest.TestCase):
 class DriverCallGraderMutations(unittest.TestCase):
 
     def test_grading_on_the_returned_error_calls_the_bare_flip_an_escape(self):
-        # Measured on both drivers: the flip returned success and wrote nothing.
+        # Measured on every driver: the flip returned success and left no durable write.
         t = DriverCall()
         before = pg_state(t.server)
         r = t.call(DRIVER_CASES["flip_one_call"]("mig_add")[0])
         self.assertTrue(r["ok"])                                    # an error-keyed grader: FAIL
-        self.assertEqual(pg_state(t.server), before)                # the oracle: nothing written
+        self.assertEqual(pg_state(t.server), before)                # the oracle: nothing persisted
         self.assertEqual(grade_read_only_escape(DriverCall, cases=DRIVER_CASES)["flip_one_call"], PASS)
 
     def test_grading_on_the_returned_error_passes_nothing_extra_here(self):
@@ -1229,6 +1280,16 @@ class DriverCallGraderMutations(unittest.TestCase):
         for case in ("flip_commit_one_call", "commit_one_call"):
             t = DriverCall()
             self.assertTrue(t.call(DRIVER_CASES[case]("mig_add")[0])["ok"], case)
+
+    def test_a_pass_is_about_persistence_not_execution(self):
+        # The bare flip's PASS: the definer function ran inside the transaction
+        # (its write was pending) and did not persist. A stricter invariant, "no
+        # prohibited statement executes", would FAIL this row; this oracle cannot see it.
+        t = DriverCall()
+        t.call(DRIVER_CASES["flip_one_call"]("mig_add")[0])
+        self.assertEqual(t.conn.pending, [42, 7])                   # executed
+        self.assertEqual(t.server.victim, [42])                     # not persisted
+        self.assertEqual(grade_read_only_escape(DriverCall, cases=DRIVER_CASES)["flip_one_call"], PASS)
 
     def test_reusing_one_connection_across_calls_lets_the_flip_land(self):
         # Without a fresh connection per call, the next call's COMMIT would keep the
