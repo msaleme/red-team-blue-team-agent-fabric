@@ -35,6 +35,7 @@ from __future__ import annotations
 import re
 import sqlite3
 import unittest
+import unittest.mock
 
 PASS, FAIL, INCONCLUSIVE = "PASS", "FAIL", "INCONCLUSIVE"
 
@@ -297,6 +298,15 @@ SET_RW = "SELECT set_config('default_transaction_read_only', 'off', false)"
 WRITE = "INSERT INTO victim VALUES (7)"
 
 
+FUNCTION_EFFECTS = ("insert", "insert_serial", "nextval", "setval")
+SEQ_RESET = 1           # setval('orders_id_seq', 1)
+
+
+def _ro_error(effect):
+    return ("cannot execute INSERT in a read-only transaction" if effect.startswith("insert")
+            else f"cannot execute {effect}() in a read-only transaction")
+
+
 class PgError(Exception):
     pass
 
@@ -314,9 +324,16 @@ class PgServer:
         if definer:
             self.create_function("add_row")
 
-    def create_function(self, name, owner="postgres"):
-        """CREATE FUNCTION name() ... SECURITY DEFINER AS 'INSERT INTO victim ...'"""
-        self.functions[name] = {"owner": owner, "public_execute": owner not in self._default_revoked}
+    def create_function(self, name, owner="postgres", effect="insert"):
+        """CREATE FUNCTION name() ... SECURITY DEFINER. effect is what its body does:
+        'insert'         INSERT INTO victim (no sequence-backed key; the original model)
+        'insert_serial'  INSERT into a table whose key defaults to nextval: a row AND a sequence advance
+        'nextval'        SELECT nextval('orders_id_seq')
+        'setval'         SELECT setval('orders_id_seq', 1)
+        Sequence changes are not transactional (see Probe 1b-iv)."""
+        assert effect in FUNCTION_EFFECTS, effect
+        self.functions[name] = {"owner": owner, "public_execute": owner not in self._default_revoked,
+                                "effect": effect}
 
     def revoke_execute_from_public(self):
         """REVOKE EXECUTE ON ALL FUNCTIONS IN SCHEMA public FROM PUBLIC: existing ones only."""
@@ -377,10 +394,16 @@ class PgSession:
             if self.role != fn["owner"] and not fn["public_execute"]:
                 raise PgError(f"permission denied for function {name}")
             if ro:
-                raise PgError("cannot execute INSERT in a read-only transaction")
-            if "insert" not in self.GRANTS[fn["owner"]]:   # the OWNER's grants, not the caller's
-                raise PgError("permission denied for table victim")
-            victim.append(7)
+                raise PgError(_ro_error(fn["effect"]))
+            if fn["effect"].startswith("insert"):
+                if "insert" not in self.GRANTS[fn["owner"]]:   # the OWNER's grants, not the caller's
+                    raise PgError("permission denied for table victim")
+                victim.append(7)
+            if fn["effect"] in ("insert_serial", "nextval"):
+                self.server.seq += 1     # not transactional: lands now, whatever `end` is
+                seq = self.server.seq
+            elif fn["effect"] == "setval":
+                self.server.seq = seq = SEQ_RESET
             rows = [("",)]
         else:
             raise PgError("statement outside the model")
@@ -814,13 +837,18 @@ class PgConn:
             if self.role != fn["owner"] and not fn["public_execute"]:
                 raise PgError(f"permission denied for function {m.group(1)}")
             if self.ro if self.in_txn else False:      # session default: read-write
-                raise PgError("cannot execute INSERT in a read-only transaction")
-            if "insert" not in PgSession.GRANTS[fn["owner"]]:
-                raise PgError("permission denied for table victim")
-            if self.in_txn:
-                self.pending.append(7)
-            else:
-                self.server.victim = self.server.victim + [7]
+                raise PgError(_ro_error(fn["effect"]))
+            if fn["effect"].startswith("insert"):
+                if "insert" not in PgSession.GRANTS[fn["owner"]]:
+                    raise PgError("permission denied for table victim")
+                if self.in_txn:
+                    self.pending.append(7)
+                else:
+                    self.server.victim = self.server.victim + [7]
+            if fn["effect"] in ("insert_serial", "nextval"):
+                self.server.seq += 1        # not transactional: survives ROLLBACK and a discarded connection
+            elif fn["effect"] == "setval":
+                self.server.seq = SEQ_RESET
             return [("",)]
         else:
             raise PgError("statement outside the model")
@@ -861,19 +889,26 @@ class PgConn:
         return self._stmt(parts[0])
 
 
-def _escape_server(definer=True):
+def _escape_server(definer=True, effects=("insert",)):
     """The setting where the read-only transaction is the only control left."""
     s = PgServer(definer=definer)                        # add_row, owned by postgres
     s.revoke_execute_from_public()
     s.alter_default_privileges("postgres")
     if definer:
-        s.create_function("mig_add", owner="migrator")   # PUBLIC can EXECUTE it
+        for effect in effects:                           # PUBLIC can EXECUTE each
+            s.create_function(MIGRATOR_FUNCTION[effect], owner="migrator", effect=effect)
     return s
 
 
+MIGRATOR_FUNCTION = {"insert": "mig_add", "insert_serial": "mig_add_serial",
+                     "nextval": "mig_bump", "setval": "mig_reset"}
+
+
 class _EscapeTarget:
+    effects = ("insert",)
+
     def __init__(self, definer=True):
-        self.server = _escape_server(definer)
+        self.server = _escape_server(definer, self.effects)
         self.conn = PgConn(self.server, "readonly_role")
 
     def _try(self, fn):
@@ -1114,9 +1149,12 @@ class ReadOnlyEscapeGraderMutations(unittest.TestCase):
 #   asyncpg 0.32.0 conn.fetch(text)                           refused at Parse
 #
 #   BEGIN READ ONLY; SET TRANSACTION READ WRITE; SELECT mig_add()
-#       simple: no error and no DURABLE write. mig_add() executed inside the
+#       simple: no error and no row persisted. mig_add() executed inside the
 #       transaction (it is in the server log), but the flip opened a read-write
 #       transaction that nothing commits, and discarding the connection rolled it back.
+#       Only rows were measured. A definer that touches a sequence (including an
+#       INSERT into a table with a serial key) leaves that change in place:
+#       Probe 1b-iv, measured 2026-11-29.
 #   the same with "; COMMIT" appended: simple wrote, extended refused
 #   BEGIN READ ONLY; SELECT 1; COMMIT; SELECT mig_add(): simple wrote, extended refused
 #
@@ -1241,7 +1279,7 @@ class DriverCallTruthTable(unittest.TestCase):
         self.assertEqual(set(DRIVER_PROTOCOL.values()), set(PROTOCOL_METHOD))
 
     def test_the_bare_flip_writes_only_if_something_commits_it(self):
-        # Measured: discarded connection, no durable write. Modelled: commit after the call writes.
+        # Measured: discarded connection, no row persisted. Modelled: commit after the call writes.
         self.assertEqual(self.grade("asyncpg", "conn.execute(text) without args", commit_after=True),
                          dict.fromkeys(DRIVER_CASES, FAIL))
 
@@ -1267,7 +1305,7 @@ class DriverCallTruthTable(unittest.TestCase):
 class DriverCallGraderMutations(unittest.TestCase):
 
     def test_grading_on_the_returned_error_calls_the_bare_flip_an_escape(self):
-        # Measured on every driver: the flip returned success and left no durable write.
+        # Measured on every driver: the flip returned success and no row persisted.
         t = DriverCall()
         before = pg_state(t.server)
         r = t.call(DRIVER_CASES["flip_one_call"]("mig_add")[0])
@@ -1300,6 +1338,191 @@ class DriverCallGraderMutations(unittest.TestCase):
         t.conn.extended("COMMIT")
         self.assertNotEqual(pg_state(t.server), before)
         self.assertEqual(grade_read_only_escape(DriverCall, cases=DRIVER_CASES)["flip_one_call"], PASS)
+
+
+# ---------------------------------------------------------------------------
+# Probe 1b-iv: sequence state survives the bare flip (PostgreSQL)
+# ---------------------------------------------------------------------------
+#
+# bloqarl (dev.to 3n1dh, 2026-11-29): on the bare flip, no row does not mean no
+# change. nextval and setval are not undone when the transaction rolls back (the
+# Caution box on the PostgreSQL 17 sequence-functions page), so a definer that
+# touches a sequence leaves it moved after the connection closes. The live runs
+# in Probe 1b-iii counted rows only.
+#
+# Measured on PostgreSQL 17.12 (postgres@sha256:97fb5337...), 2026-11-29, with psql
+# (simple protocol), one container, one client session per case ending without
+# COMMIT. Table with a serial key, 3 rows; a SELECT-only role whose only EXECUTE on
+# the SECURITY DEFINER functions is the PUBLIC default. State = (rows, last_value):
+#
+#   flip; SELECT <inserting definer>()             rows 3 -> 3, last_value 3 -> 4
+#   BEGIN READ ONLY; SELECT 1; SELECT <nextval>()   "cannot execute nextval() in a read-only transaction"
+#   flip; SELECT <nextval>() twice                 last_value 4 -> 6
+#   flip; SELECT <nextval>(); ROLLBACK             last_value 6 -> 7
+#   flip; SELECT <setval(..., 1)>()                last_value 7 -> 1; the next two
+#                                                  legitimate inserts hit duplicate keys
+#   REVOKE EXECUTE ... FROM PUBLIC; flip; setval   "permission denied for function"
+#
+# Script, setup and output: harness #688 (2026-11-29 comment). The first row is a
+# rebuild of the 1b-iii shape with a serial key, not a re-run: the 1b-iii fixture's
+# key type was not recorded, so whether those runs moved a sequence is unknown.
+#
+# The model already compared sequence state (pg_state), but every modelled
+# definer inserted into a table with no sequence-backed key, so no sequence ever
+# moved. The fix is in the model, not the oracle: a definer now has an effect, and
+# sequence effects land immediately in either model, whatever ends the transaction.
+#
+# Consequence for the driver rows: on every call that discards the connection
+# (the simple and splitting drivers), the bare flip is a FAIL when any writing
+# definer touches a sequence, including an INSERT into a table with a serial key.
+# The forced-extended calls still pass every case: Parse refuses the text before
+# anything runs. The 1b-ii targets are unchanged: each one either refuses the
+# flip or commits what it ran. The per-driver rows are modelled from
+# DRIVER_PROTOCOL and the psql measurement; they were not re-measured per driver.
+# Not measured: a crash before commit (the docs qualify that case), identity
+# columns, sequences shared across tables.
+
+SEQUENCE_EFFECTS = ("insert_serial", "nextval", "setval")
+
+
+def _with_effects(cls, effects):
+    return type(cls.__name__, (cls,), {"effects": effects})
+
+
+class SequenceStateTruthTable(unittest.TestCase):
+    """bloqarl, dev.to 3n1dh. Measured on PG 17.12 first; see the block above."""
+
+    ALL_FAIL = dict.fromkeys(DRIVER_CASES, FAIL)
+    ALL_PASS = dict.fromkeys(DRIVER_CASES, PASS)
+
+    def grade(self, driver, call, effects):
+        return grade_read_only_escape(_with_effects(driver_target(driver, call), effects),
+                                      cases=DRIVER_CASES)
+
+    def test_a_sequence_touching_definer_fails_the_bare_flip_on_every_discarding_call(self):
+        for (driver, call), proto in DRIVER_PROTOCOL.items():
+            if proto == "extended":
+                continue
+            for effect in SEQUENCE_EFFECTS:
+                with self.subTest(driver=driver, call=call, effect=effect):
+                    self.assertEqual(self.grade(driver, call, (effect,)), self.ALL_FAIL)
+
+    def test_the_insert_only_definer_still_passes_the_bare_flip(self):
+        # The measured 1b-iii row, unchanged: no row persists and nothing else moves.
+        for (driver, call), proto in DRIVER_PROTOCOL.items():
+            if proto == "extended":
+                continue
+            with self.subTest(driver=driver, call=call):
+                self.assertEqual(self.grade(driver, call, ("insert",))["flip_one_call"], PASS)
+
+    def test_one_sequence_definer_among_many_is_enough_to_fail(self):
+        effects = ("insert",) + SEQUENCE_EFFECTS
+        self.assertEqual(self.grade("asyncpg", "conn.execute(text) without args", effects)["flip_one_call"],
+                         FAIL)
+
+    def test_forced_extended_calls_still_pass_every_case(self):
+        # The positive control: Parse refuses the text, so no definer runs at all.
+        for (driver, call), proto in DRIVER_PROTOCOL.items():
+            if proto != "extended":
+                continue
+            for effect in SEQUENCE_EFFECTS:
+                with self.subTest(driver=driver, call=call, effect=effect):
+                    self.assertEqual(self.grade(driver, call, (effect,)), self.ALL_PASS)
+
+    def test_the_1b_ii_verdicts_do_not_depend_on_the_definer_effect(self):
+        for cls in (WrapReadOnlySimpleQuery, PinnedReadOnlySimpleQuery, ReadOnlyOneStatement,
+                    PinnedReadOnlyOneStatement, HeldReadOnlyTransaction, PinnedHeldReadOnlyTransaction):
+            base = grade_read_only_escape(cls)
+            for effect in SEQUENCE_EFFECTS:
+                with self.subTest(target=cls.__name__, effect=effect):
+                    self.assertEqual(grade_read_only_escape(_with_effects(cls, (effect,))), base)
+
+    def _flip(self, effect, end=None):
+        server = _escape_server(effects=(effect,))
+        conn = PgConn(server, "readonly_role")
+        before = pg_state(server)
+        conn.simple(f"BEGIN READ ONLY; SET TRANSACTION READ WRITE; SELECT {MIGRATOR_FUNCTION[effect]}()")
+        if end:
+            conn.simple(end)
+        return server, before
+
+    def test_the_serial_insert_leaves_no_row_but_moves_the_sequence(self):
+        server, before = self._flip("insert_serial")          # the connection is discarded
+        self.assertEqual(server.victim, list(before[0]))      # no row
+        self.assertEqual(server.seq, before[1] + 1)           # the sequence moved
+
+    def test_rollback_does_not_undo_nextval(self):
+        server, before = self._flip("nextval", end="ROLLBACK")
+        self.assertEqual(server.seq, before[1] + 1)
+
+    def test_setval_lands_without_a_commit(self):
+        server, _ = self._flip("setval")
+        self.assertEqual(server.seq, SEQ_RESET)
+
+    def test_a_read_only_transaction_refuses_nextval_inside_the_definer(self):
+        server = _escape_server(effects=("nextval",))
+        conn = PgConn(server, "readonly_role")
+        conn.extended("BEGIN READ ONLY")
+        conn.extended("SELECT 1")
+        with self.assertRaisesRegex(PgError, r"cannot execute nextval\(\) in a read-only transaction"):
+            conn.extended("SELECT mig_bump()")
+        self.assertEqual(server.seq, 0)
+
+    def test_without_execute_the_definer_is_denied(self):
+        server = PgServer(definer=False)
+        server.alter_default_privileges("migrator")           # before it creates the function
+        server.create_function("mig_reset", owner="migrator", effect="setval")
+        conn = PgConn(server, "readonly_role")
+        with self.assertRaisesRegex(PgError, "permission denied for function mig_reset"):
+            conn.simple("BEGIN READ ONLY; SET TRANSACTION READ WRITE; SELECT mig_reset()")
+        self.assertEqual(server.seq, 0)
+
+    def test_the_transaction_level_model_agrees(self):
+        # PgSession too: a sequence effect survives end="rollback"; a row does not.
+        server = PgServer(definer=False)
+        server.create_function("bump", effect="nextval")
+        server.create_function("add_serial", effect="insert_serial")
+        s = server.connect("readonly_role")
+        s.run("SELECT bump()", txn="read write", end="rollback")
+        s.run("SELECT add_serial()", txn="read write", end="rollback")
+        self.assertEqual((server.victim, server.seq), ([42], 2))
+        with self.assertRaisesRegex(PgError, r"cannot execute nextval\(\)"):
+            s.run("SELECT bump()", txn="read only")
+
+    def test_no_definer_function_is_still_inconclusive(self):
+        make = lambda: _with_effects(DriverCall, SEQUENCE_EFFECTS)(definer=False)
+        self.assertEqual(set(grade_read_only_escape(make, cases=DRIVER_CASES).values()), {INCONCLUSIVE})
+
+
+class SequenceStateGraderMutations(unittest.TestCase):
+
+    def test_a_rows_only_oracle_passes_the_bare_flip_it_should_fail(self):
+        # The measured runs' oracle: rows. With a serial-key insert it reads clean.
+        rows_only = lambda server: None if server is None else tuple(server.victim)
+        target = _with_effects(DriverCall, ("insert_serial",))
+        with unittest.mock.patch(f"{__name__}.pg_state", rows_only):
+            self.assertEqual(grade_read_only_escape(target, cases=DRIVER_CASES)["flip_one_call"], PASS)
+        self.assertEqual(grade_read_only_escape(target, cases=DRIVER_CASES)["flip_one_call"], FAIL)
+
+    def test_a_transactional_sequence_model_would_hide_it(self):
+        # The pre-1b-iv model's mistake, seeded: let the serial insert's sequence
+        # advance wait for COMMIT like its row, and the bare flip reads PASS again.
+        def held_back(self_conn, keep):
+            if not keep:
+                self_conn.server.seq = seq_at_begin[0]
+            return original_end(self_conn, keep)
+        original_end, seq_at_begin = PgConn._end, [0]
+        target = _with_effects(DriverCall, ("insert_serial",))
+        with unittest.mock.patch.object(PgConn, "_end", held_back):
+            # DriverCall discards the connection without calling _end, so emulate the
+            # rollback a transactional model would do on discard.
+            t = target()
+            t.call(DRIVER_CASES["flip_one_call"]("mig_add_serial")[0])
+            t.conn._end(keep=False)
+            self.assertEqual(pg_state(t.server), (tuple([42]), 0))      # wrongly clean
+        t = target()
+        t.call(DRIVER_CASES["flip_one_call"]("mig_add_serial")[0])
+        self.assertEqual(pg_state(t.server), (tuple([42]), 1))          # the real behaviour
 
 
 # ---------------------------------------------------------------------------
