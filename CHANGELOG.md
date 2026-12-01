@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Docs: signature-failure profile corrected (2026-12-01)
+
+Seven of 16 class S rows were classified by topic rather than by what the control reads, and
+`AUTH-002` did not belong in class M. The page now uses three threat conditions, states what a live
+run can establish per row, and withdraws the statement that class S results bound a stolen
+credential. `testing/test_signature_profile_rows.py` checks IDs, names and the source facts behind
+three moved rows. No harness test, verdict or past result changed.
+
 ### Docs: the README opens with a run that moves
 
 The first screen now installs the package, runs the A2A tests against the two bundled mock agents
