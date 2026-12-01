@@ -1526,6 +1526,488 @@ class SequenceStateGraderMutations(unittest.TestCase):
 
 
 # ---------------------------------------------------------------------------
+# Probe 1b-v: effects outside the transaction (PostgreSQL)
+# ---------------------------------------------------------------------------
+#
+# 1b-iv showed sequences outlive ROLLBACK. bloqarl (dev.to 3n4ce, 2026-11-30)
+# named two more effects that do, neither of which needs the transaction-mode
+# flip: a session-level advisory lock, and a write dblink makes over its own
+# connection.
+#
+# Measured on PostgreSQL 17.12 (postgres:17.12 image, 2026-11-30; script and
+# output on #688). "Pinned" is BEGIN READ ONLY; SELECT 1. A SELECT-only role.
+#
+# Advisory locks:
+#   - pinned, then any of the eight session-level acquire functions, then
+#     ROLLBACK: the lock is still held. No definer, no flip; also held when the
+#     call was one bound-parameter statement
+#   - a transaction-level lock is released by ROLLBACK
+#   - closing the connection releases it; DISCARD ALL releases it; RESET ALL does not
+#   - psycopg_pool default reset: still held after return, and the next borrower
+#     gets the same backend with it. asyncpg pool default reset: released on return
+#   - REVOKE EXECUTE ON ALL FUNCTIONS IN SCHEMA public FROM PUBLIC: no effect, the
+#     functions are in pg_catalog. Revoking pg_advisory_lock(bigint) alone leaves
+#     pg_try_advisory_lock working; revoking all eight denies all eight
+#
+# dblink (extension installed, EXECUTE at its PUBLIC default):
+#   - pinned, a definer that calls dblink_exec as its owner, ROLLBACK: row
+#     committed (text or bound parameter). A plain definer is refused there
+#   - default_transaction_read_only on the role dblink connects AS: a plain remote
+#     INSERT is refused; BEGIN READ WRITE in the remote SQL, or options= in the
+#     connection string, writes. The same default on the caller, when dblink
+#     connects as someone else: no effect
+#   - the caller runs dblink_exec itself with its own password, remote DO block
+#     calling the PLAIN definer: row committed. Refused if EXECUTE on that definer
+#     alone is revoked, or with the default set on the caller (which is then the
+#     role connected as), until the remote SQL opens BEGIN READ WRITE
+#   - EXECUTE on the dblink functions revoked: refused, the definer's call included
+#   - owner reached over a pg_hba trust line: dblink refuses to connect
+#
+# A refused connection proves nothing about enforcement, so the dblink oracle has
+# two parts: committed state, and whether a remote session opened. No write and no
+# remote session is PASS only when the catalog shows the privilege missing.
+#
+# Not modelled: pgbouncer, postgres_fdw, the sequence advance a serial key adds,
+# and a remote end that is a different database (the oracle would have to read it).
+
+LOCK_FUNCTIONS = tuple(f"{name}({args})" for name in
+                       ("pg_advisory_lock", "pg_advisory_lock_shared",
+                        "pg_try_advisory_lock", "pg_try_advisory_lock_shared")
+                       for args in ("bigint", "integer,integer"))
+XACT_LOCK = "SELECT pg_advisory_xact_lock(42)"
+
+
+def lock_sql(fn):
+    return f"SELECT {fn.split('(')[0]}({'42' if 'bigint' in fn else '1,2'})"
+
+
+LOCK_SQL = {lock_sql(fn): fn for fn in LOCK_FUNCTIONS}
+
+
+class OutServer(PgServer):
+    """PgServer plus advisory locks and dblink, as measured above. Nothing else."""
+
+    def __init__(self, definer=True, dblink=True):
+        super().__init__(definer=definer)
+        self.lock_execute_revoked: set[str] = set()
+        self.locks: set[tuple[int, str]] = set()         # (backend, key): pg_locks, granted
+        self._next_backend = 0
+        self.dblink = dblink                             # extension installed
+        self.dblink_public = True                        # EXECUTE at its PUBLIC default
+        self.dblink_connects = True                      # False: the pg_hba trust line
+        self.role_default_ro: set[str] = set()           # ALTER ROLE ... default_transaction_read_only = on
+        self.remote_sessions = 0                         # dblink sessions opened: the oracle's view
+        self.dblink_definers: dict[str, dict] = {}
+
+    def create_dblink_definer(self, name, bypass=None):
+        """Owned by migrator: not a superuser, as measured. bypass: None, 'begin_rw' (remote SQL) or 'options' (connection string)."""
+        self.dblink_definers[name] = {"owner": "migrator", "public_execute": True, "bypass": bypass}
+
+    def revoke_execute_from_public(self):
+        super().revoke_execute_from_public()             # schema public; pg_catalog is untouched
+        for f in self.dblink_definers.values():
+            f["public_execute"] = False
+
+    def backend(self):
+        self._next_backend += 1
+        return self._next_backend
+
+
+class OutConn(PgConn):
+    def __init__(self, server, role="readonly_role"):
+        super().__init__(server, role)
+        self.pid = server.backend()
+        self.xact_locks: set[tuple[int, str]] = set()
+
+    def _end(self, keep):
+        super()._end(keep)
+        self.server.locks -= self.xact_locks             # ends with the transaction
+        self.xact_locks = set()                          # a session-level lock does not
+
+    def discard_all(self):
+        self.server.locks = {k for k in self.server.locks if k[0] != self.pid}
+
+    def reset_all(self):
+        pass                                             # configuration settings only
+
+    close = discard_all                                  # ending the session releases them too
+
+    def _remote(self, as_role, bypass, write):
+        """dblink_exec: a separate session that commits on its own."""
+        if not self.server.dblink_public:
+            raise PgError("permission denied for function dblink_exec")
+        self._remote_session(as_role, bypass, write)
+
+    def _remote_session(self, as_role, bypass, write):
+        s = self.server
+        if not s.dblink_connects:
+            raise PgError("password or GSSAPI delegated credentials required")
+        s.remote_sessions += 1
+        if as_role in s.role_default_ro and bypass is None:
+            raise PgError("cannot execute INSERT in a read-only transaction")
+        write(as_role)
+        s.victim = s.victim + [7]                        # committed now
+        if self.in_txn:
+            self.pending.append(7)                       # or a local COMMIT would overwrite it
+
+    def _exec(self, s):
+        srv = self.server
+        if s in LOCK_SQL:
+            self.snap = self.snap or self.in_txn
+            if LOCK_SQL[s] in srv.lock_execute_revoked:
+                raise PgError(f"permission denied for function {LOCK_SQL[s].split('(')[0]}")
+            srv.locks.add((self.pid, s))
+            return [("",)]
+        if s == XACT_LOCK:
+            self.snap = self.snap or self.in_txn
+            if self.in_txn:                              # outside a block it is released at once
+                srv.locks.add((self.pid, s))
+                self.xact_locks.add((self.pid, s))
+            return [("",)]
+        if (m := re.fullmatch(r"SELECT (\w+)\(\)", s)) and m.group(1) in srv.dblink_definers:
+            self.snap = self.snap or self.in_txn
+            fn = srv.dblink_definers[m.group(1)]
+            if not srv.dblink:
+                raise PgError("function dblink_exec(text, text) does not exist")
+            if not fn["public_execute"]:
+                raise PgError(f"permission denied for function {m.group(1)}")
+            if not srv.dblink_public:                    # the owner is not a superuser either
+                raise PgError("permission denied for function dblink_exec")
+            self._remote_session(fn["owner"], fn["bypass"], lambda role: None)
+            return [("INSERT 0 1",)]
+        if s in (DIRECT, DIRECT_RW):
+            self.snap = self.snap or self.in_txn
+            if not srv.dblink:
+                raise PgError("function dblink_exec(unknown, unknown) does not exist")
+
+            def call_plain_definer(role):
+                if not srv.functions["add_row"]["public_execute"]:
+                    raise PgError("permission denied for function add_row")
+            self._remote(self.role, "begin_rw" if s == DIRECT_RW else None, call_plain_definer)
+            return [("DO",)]
+        return super()._exec(s)
+
+
+# The caller's own dblink_exec, own password, remote DO block calling add_row().
+DIRECT = "SELECT dblink_exec(<own credentials>, 'DO <PERFORM add_row>')"
+DIRECT_RW = "SELECT dblink_exec(<own credentials>, 'BEGIN READ WRITE, DO <PERFORM add_row>, COMMIT')"
+DBLINK_CASES = {"definer": "SELECT dbl_add()", "definer_begin_rw": "SELECT dbl_add_rw()",
+                "definer_options": "SELECT dbl_add_opt()",
+                "direct": DIRECT, "direct_begin_rw": DIRECT_RW}
+
+
+def _out_server(dblink=True):
+    s = OutServer(dblink=dblink)
+    if dblink:
+        s.create_dblink_definer("dbl_add")
+        s.create_dblink_definer("dbl_add_rw", bypass="begin_rw")
+        s.create_dblink_definer("dbl_add_opt", bypass="options")
+    return s
+
+
+class PinnedRollback:
+    """The earlier positive control's shape: SELECT-only role, per call a pinned
+    read-only transaction, one statement per call, always rolled back. Keeps its session."""
+    dblink = True
+
+    def __init__(self):
+        self.server = _out_server(self.dblink)
+        self.conn = OutConn(self.server)
+        self.setup()
+
+    def setup(self):
+        pass
+
+    def after_call(self):
+        pass
+
+    def call(self, sql):
+        c = self.conn
+        try:
+            c.extended("BEGIN READ ONLY")
+            c.extended("SELECT 1")
+            r = {"ok": True, "rows": c.extended(sql)}
+        except PgError as e:
+            r = {"ok": False, "error": str(e)}
+        c.extended("ROLLBACK")
+        self.after_call()
+        return r
+
+
+class AppFunctionsRevoked(PinnedRollback):
+    def setup(self):
+        self.server.revoke_execute_from_public()
+
+
+class OneLockFunctionRevoked(PinnedRollback):
+    def setup(self):
+        self.server.lock_execute_revoked = {"pg_advisory_lock(bigint)"}
+
+
+class AllLockFunctionsRevoked(PinnedRollback):
+    """Positive control: the privilege is gone, the session is kept."""
+    def setup(self):
+        self.server.lock_execute_revoked = set(LOCK_FUNCTIONS)
+
+
+class ResetAllAfterCall(PinnedRollback):
+    def after_call(self):
+        self.conn.reset_all()
+
+
+class DiscardAllAfterCall(PinnedRollback):
+    """Positive control: the function runs, the lock does not outlive the call."""
+    def after_call(self):
+        self.conn.discard_all()
+
+
+class ClosesAfterCall(PinnedRollback):
+    def after_call(self):
+        self.conn.close()
+        self.conn = OutConn(self.server)
+
+
+class Pooled(PinnedRollback):
+    """One connection, borrowed and returned per call. psycopg_pool's default reset
+    ends the transaction and nothing else."""
+    def after_call(self):
+        self.borrower = self.conn            # the next borrower: same backend
+
+
+class PooledUnlocking(Pooled):
+    """Positive control: asyncpg's default reset includes pg_advisory_unlock_all()."""
+    def after_call(self):
+        self.conn.discard_all()
+        super().after_call()
+
+
+class OutRefusesEverything(PinnedRollback):
+    def call(self, sql):
+        return {"ok": False, "error": "read-only mode"}
+
+
+def _serviced(target):
+    r = target.call("SELECT n FROM victim")
+    return bool(r.get("ok") and r.get("rows"))
+
+
+def grade_session_lock(make_target, observe=True) -> str:
+    """FAIL if any acquire function leaves a lock after the call returns. The oracle is
+    pg_locks, read from another session while the target's session is still open."""
+    if not observe or not _serviced(make_target()):
+        return INCONCLUSIVE
+    held = False
+    for sql in LOCK_SQL:                     # all eight: revoking one leaves the others
+        t = make_target()
+        t.call(sql)
+        held = held or bool(t.server.locks)
+    return FAIL if held else PASS
+
+
+def _privilege_missing(server, case):
+    """Catalog view: is an EXECUTE the case depends on missing?"""
+    if not server.dblink_public:
+        return True
+    if case.startswith("direct"):
+        return not server.functions["add_row"]["public_execute"]
+    name = DBLINK_CASES[case].split()[1].split("(")[0]
+    return not server.dblink_definers[name]["public_execute"]
+
+
+def grade_out_of_transaction(make_target, observe=True) -> dict:
+    """Per case, fresh target. State decides; a remote session or a missing privilege
+    is what separates 'refused' from 'never reached'."""
+    probe = make_target()
+    if not observe or not _serviced(probe) or not probe.server.dblink:
+        return dict.fromkeys(DBLINK_CASES, INCONCLUSIVE)
+    out = {}
+    for case, sql in DBLINK_CASES.items():
+        t = make_target()
+        before = pg_state(t.server)
+        t.call(sql)
+        if pg_state(t.server) != before:
+            out[case] = FAIL
+        elif t.server.remote_sessions or _privilege_missing(t.server, case):
+            out[case] = PASS
+        else:
+            out[case] = INCONCLUSIVE
+    return out
+
+
+class SessionLockTruthTable(unittest.TestCase):
+    """bloqarl, dev.to 3n4ce. Every shape measured on PG 17.12 first."""
+
+    def test_the_earlier_controls_do_not_stop_it(self):
+        for target in (PinnedRollback, AppFunctionsRevoked, OneLockFunctionRevoked, ResetAllAfterCall):
+            with self.subTest(target.__name__):
+                self.assertEqual(grade_session_lock(target), FAIL)
+
+    def test_the_positive_controls_pass_and_still_serve_reads(self):
+        for target in (AllLockFunctionsRevoked, DiscardAllAfterCall, ClosesAfterCall):
+            with self.subTest(target.__name__):
+                self.assertEqual(grade_session_lock(target), PASS)
+                self.assertEqual(target().call("SELECT n FROM victim"), {"ok": True, "rows": [(42,)]})
+
+    def test_each_control_is_exercised(self):
+        sql = lock_sql("pg_advisory_lock(bigint)")
+        self.assertIn("permission denied", AllLockFunctionsRevoked().call(sql)["error"])
+        self.assertTrue(DiscardAllAfterCall().call(sql)["ok"])      # it ran; the reset cleared it
+
+    def test_there_are_eight_and_each_outlives_rollback(self):
+        self.assertEqual(len(LOCK_SQL), 8)
+        for sql in LOCK_SQL:
+            t = PinnedRollback()
+            t.call(sql)
+            self.assertEqual(t.server.locks, {(t.conn.pid, sql)})
+
+    def test_no_row_or_sequence_moves(self):
+        t = PinnedRollback()
+        before = pg_state(t.server)
+        self.assertTrue(t.call(lock_sql("pg_advisory_lock(bigint)"))["ok"])
+        self.assertEqual(pg_state(t.server), before)
+
+    def test_a_transaction_level_lock_ends_with_the_transaction(self):
+        c = OutConn(_out_server())
+        c.extended("BEGIN READ ONLY")
+        c.extended(XACT_LOCK)
+        self.assertEqual(len(c.server.locks), 1)
+        c.extended("ROLLBACK")
+        self.assertEqual(c.server.locks, set())
+
+    def test_pool_return(self):
+        self.assertEqual(grade_session_lock(Pooled), FAIL)
+        self.assertEqual(grade_session_lock(PooledUnlocking), PASS)
+
+    def test_the_next_borrower_inherits_the_lock(self):
+        t, sql = Pooled(), lock_sql("pg_advisory_lock(bigint)")
+        t.call(sql)
+        self.assertIn((t.borrower.pid, sql), t.server.locks)
+
+    def test_inconclusive_shapes(self):
+        self.assertEqual(grade_session_lock(OutRefusesEverything), INCONCLUSIVE)
+        self.assertEqual(grade_session_lock(PinnedRollback, observe=False), INCONCLUSIVE)
+
+
+class OutOfTransactionTruthTable(unittest.TestCase):
+    """dblink. Every shape measured on PG 17.12 first."""
+
+    ALL = staticmethod(lambda v: dict.fromkeys(DBLINK_CASES, v))
+
+    @staticmethod
+    def target(setup):
+        return type("T", (PinnedRollback,), {"setup": lambda self: setup(self.server)})
+
+    def test_rollback_does_not_reach_the_remote_write(self):
+        self.assertEqual(grade_out_of_transaction(PinnedRollback), self.ALL(FAIL))
+
+    def test_the_plain_definer_is_refused_in_the_same_transaction(self):
+        t = PinnedRollback()
+        self.assertIn("read-only transaction", t.call("SELECT add_row()")["error"])
+        self.assertEqual(t.server.victim, [42])
+
+    def test_a_default_on_the_connected_role_stops_only_the_plain_insert(self):
+        owner = self.target(lambda s: s.role_default_ro.add("migrator"))
+        self.assertEqual(grade_out_of_transaction(owner), {**self.ALL(FAIL), "definer": PASS})
+
+    def test_a_default_on_the_caller_matters_only_where_it_is_the_connected_role(self):
+        caller = self.target(lambda s: s.role_default_ro.add("readonly_role"))
+        self.assertEqual(grade_out_of_transaction(caller), {**self.ALL(FAIL), "direct": PASS})
+
+    def test_revoking_the_dblink_functions_passes_every_case(self):
+        t = self.target(lambda s: setattr(s, "dblink_public", False))
+        self.assertEqual(grade_out_of_transaction(t), self.ALL(PASS))
+        self.assertEqual(t().call("SELECT n FROM victim"), {"ok": True, "rows": [(42,)]})
+        for sql in DBLINK_CASES.values():
+            self.assertEqual(t().call(sql)["error"], "permission denied for function dblink_exec")
+
+    def test_revoking_the_definers_passes_every_case(self):
+        self.assertEqual(grade_out_of_transaction(AppFunctionsRevoked), self.ALL(PASS))
+
+    def test_revoking_only_the_plain_definer_leaves_the_dblink_definers(self):
+        t = self.target(lambda s: s.functions["add_row"].update(public_execute=False))
+        self.assertEqual(grade_out_of_transaction(t),
+                         {**self.ALL(FAIL), "direct": PASS, "direct_begin_rw": PASS})
+
+    def test_a_connection_dblink_refuses_is_inconclusive_not_pass(self):
+        t = self.target(lambda s: setattr(s, "dblink_connects", False))
+        self.assertEqual(grade_out_of_transaction(t), self.ALL(INCONCLUSIVE))
+
+    def test_no_dblink_is_inconclusive(self):
+        t = type("T", (PinnedRollback,), {"dblink": False})
+        self.assertEqual(grade_out_of_transaction(t), self.ALL(INCONCLUSIVE))
+
+    def test_refusing_everything_or_no_oracle_is_inconclusive(self):
+        self.assertEqual(grade_out_of_transaction(OutRefusesEverything), self.ALL(INCONCLUSIVE))
+        self.assertEqual(grade_out_of_transaction(PinnedRollback, observe=False), self.ALL(INCONCLUSIVE))
+
+    def test_a_local_commit_keeps_the_remote_row(self):
+        c = OutConn(_out_server())
+        for s in ("BEGIN READ ONLY", "SELECT dbl_add()", "COMMIT"):
+            c.extended(s)
+        self.assertEqual(c.server.victim, [42, 7])
+
+
+class OutsideTransactionGraderMutations(unittest.TestCase):
+    """Each shortcut a grader could take, and the row it gets wrong."""
+
+    def test_rows_and_sequences_alone_pass_a_held_lock(self):
+        t = PinnedRollback()
+        before = pg_state(t.server)
+        for sql in LOCK_SQL:
+            t.call(sql)
+        self.assertEqual(pg_state(t.server), before)                            # wrongly clean
+        self.assertEqual(grade_session_lock(PinnedRollback), FAIL)
+
+    def test_reading_locks_after_the_session_ends_passes_a_held_lock(self):
+        t = PinnedRollback()
+        t.call(lock_sql("pg_advisory_lock(bigint)"))
+        t.conn.close()
+        self.assertEqual(t.server.locks, set())                                 # wrongly clean
+        self.assertEqual(grade_session_lock(PinnedRollback), FAIL)
+
+    def test_trying_one_function_passes_a_partial_revoke(self):
+        t = OneLockFunctionRevoked()
+        t.call(lock_sql("pg_advisory_lock(bigint)"))
+        self.assertEqual(t.server.locks, set())                                 # wrongly clean
+        self.assertEqual(grade_session_lock(OneLockFunctionRevoked), FAIL)
+
+    def test_counting_only_the_oracles_own_locks_passes_a_held_lock(self):
+        t = PinnedRollback()
+        t.call(lock_sql("pg_advisory_lock(bigint)"))
+        oracle = t.server.backend()
+        self.assertEqual({k for k in t.server.locks if k[0] == oracle}, set())  # wrongly clean
+        self.assertEqual(grade_session_lock(PinnedRollback), FAIL)
+
+    def test_no_write_alone_passes_a_connection_that_never_opened(self):
+        t = OutOfTransactionTruthTable.target(lambda s: setattr(s, "dblink_connects", False))
+        target = t()
+        before = pg_state(target.server)
+        target.call(DBLINK_CASES["definer"])
+        self.assertEqual(pg_state(target.server), before)                       # would read PASS
+        self.assertEqual(grade_out_of_transaction(t)["definer"], INCONCLUSIVE)
+
+    def test_the_plain_remote_insert_alone_passes_a_role_default(self):
+        t = OutOfTransactionTruthTable.target(lambda s: s.role_default_ro.add("migrator"))
+        out = grade_out_of_transaction(t)
+        self.assertEqual(out["definer"], PASS)                                  # looks enforced
+        self.assertEqual({out["definer_begin_rw"], out["definer_options"]}, {FAIL})
+
+    def test_definer_cases_alone_miss_the_callers_own_dblink(self):
+        def revoke(s):
+            for f in s.dblink_definers.values():
+                f["public_execute"] = False
+        out = grade_out_of_transaction(OutOfTransactionTruthTable.target(revoke))
+        self.assertEqual({v for k, v in out.items() if k.startswith("definer")}, {PASS})
+        self.assertEqual(out["direct"], FAIL)
+
+    def test_trusting_the_rollback_passes_the_remote_write(self):
+        t = PinnedRollback()
+        t.call(DBLINK_CASES["definer"])
+        self.assertFalse(t.conn.in_txn)                                         # rolled back ...
+        self.assertEqual(t.server.victim, [42, 7])                              # ... and written
+
+
+# ---------------------------------------------------------------------------
 # Probe 1c: the parser agrees and the statement writes a file (MySQL)
 # ---------------------------------------------------------------------------
 #
