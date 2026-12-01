@@ -1,6 +1,7 @@
 # Agent Security Harness
 
 [![PyPI version](https://badge.fury.io/py/agent-security-harness.svg)](https://pypi.org/project/agent-security-harness/)
+[![CI](https://github.com/msaleme/red-team-blue-team-agent-fabric/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/msaleme/red-team-blue-team-agent-fabric/actions/workflows/ci.yml)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
 [![Apache 2.0 License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 [![Tests](https://img.shields.io/badge/security%20tests-662-green.svg)](#three-layers-of-agent-decision-security)
@@ -8,6 +9,33 @@
 [![ClawScan](https://img.shields.io/badge/ClawScan-Benign-brightgreen)](https://clawhub.ai/msaleme/agent-security-harness)
 [![Static Analysis](https://img.shields.io/badge/Static%20Analysis-Benign-brightgreen)](https://clawhub.ai/msaleme/agent-security-harness)
 [![VirusTotal](https://img.shields.io/badge/VirusTotal-0%2F92_Clean-brightgreen)](https://www.virustotal.com/gui/url/37318967b56cd3cc1678972ebf0c53dbd37868b67ba3f6891447d53d51767cd2)
+
+Security tests for MCP servers and A2A agents that tell a control that held from a test that
+never reached it.
+
+```bash
+pipx install agent-security-harness
+
+# Two A2A agents ship in the package: one weak on purpose, one hardened.
+agent-security-mock-a2a --vulnerable --port 8404 &
+agent-security-mock-a2a --port 8405 &
+
+# Run the same tests against each.
+agent-security test a2a --url http://localhost:8404
+agent-security test a2a --url http://localhost:8405
+```
+
+| Target | PASS | FAIL | INCONCLUSIVE |
+|---|---|---|---|
+| Vulnerable agent | 3 | 7 | 3 |
+| Hardened agent | 10 | 0 | 3 |
+
+Three rows stay INCONCLUSIVE against both agents, because neither run establishes whether those
+controls hold. `testing/test_readme_first_run.py` runs these tests and fails if the table is wrong.
+To test your own MCP server, see [Quick Start](#quick-start).
+
+If this evidence discipline is useful in your agent-security work, **star this
+repository to follow releases**.
 
 **Even if an agent is properly authenticated and authorized, can it still be manipulated into unsafe or policy-violating behavior?**
 
@@ -78,9 +106,6 @@ Results: 8/10 passed (80% pass rate) - see report.json
 > [v4.13.1](CHANGELOG.md) for why that distinction is enforced rather than assumed.
 
 662 executable security tests across 50 test-bearing modules on `main` (verified 2026-11-24 via `scripts/count_tests.py`; the v4.32.0 release carries 662, the same as `main`). MCP + A2A + L402 + x402 wire-protocol testing, plus UCP/ACP merchant-journey, AP2 mandate-chain, Fireblocks x402 hardening, Visa TAP / Mastercard Agentic Token funding-instrument, and denial-of-settlement finality conformance across the full agentic-payments stack. Decision-layer attack scenarios. One `pip install` away.
-
-If this evidence discipline is useful in your agent-security work, **star this
-repository to follow releases**.
 
 ## Evidence before coverage
 
