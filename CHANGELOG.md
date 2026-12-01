@@ -53,6 +53,13 @@ string and the advanced-attack report's `references` list were edited.
 - The FortiGate reference now matches Amazon Threat Intelligence: over 600 devices across more
   than 55 countries, January 11 to February 18, 2026.
 
+### Fixed: `--simulate` lists every test by name
+
+36 of 662 tests in 8 harnesses (including MCP-021 and MCP-022) printed their ID in place of a name,
+and AUTHZ-002 and DCA-010 were cut at an apostrophe. Names are now read from each harness's syntax
+tree, and `testing/test_simulate_lists_names.py` covers every registered harness. No test, verdict
+or count changed.
+
 ## [4.32.0] - 2026-11-24
 
 A new test, MCP-023, and the issue #688 truth-table rows. MCP-023 calls every tool annotated

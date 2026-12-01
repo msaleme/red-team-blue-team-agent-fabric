@@ -21,6 +21,7 @@ Usage:
 
 from __future__ import annotations
 
+import ast
 import importlib
 import importlib.util  # `importlib` alone does not expose .util
 import json as _json
@@ -61,6 +62,47 @@ _TEST_ID_CATEGORY_RE = re.compile(
 )
 
 
+def _literal_names(text: str, ids: set[str]) -> dict[str, list[str]]:
+    """Display names a harness's source gives each test ID, read from its syntax tree.
+
+    The regexes above see only an ID and a name written as two literal keywords. They
+    miss a name held in a local variable, an ID held in a local variable,
+    and an ID and name passed as consecutive arguments, and they cut a name at an
+    apostrophe. 36 of 662 tests listed under `--simulate` had no name because of it.
+
+    Candidates keep `test_id=` / `name=` pairs ahead of consecutive arguments.
+    """
+    def literal(node, local):
+        if isinstance(node, ast.Constant) and isinstance(node.value, str):
+            return node.value
+        return local.get(node.id) if isinstance(node, ast.Name) else None
+
+    by_keyword: dict[str, list[str]] = {}
+    by_position: dict[str, list[str]] = {}
+    for fn in ast.walk(ast.parse(text)):
+        if not isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            continue
+        local: dict[str, str] = {}
+        for node in ast.walk(fn):
+            if (isinstance(node, ast.Assign) and len(node.targets) == 1
+                    and isinstance(node.targets[0], ast.Name)):
+                value = literal(node.value, {})
+                if value:
+                    local.setdefault(node.targets[0].id, value)
+        for node in ast.walk(fn):
+            if not isinstance(node, ast.Call):
+                continue
+            kw = {k.arg: literal(k.value, local) for k in node.keywords if k.arg}
+            if kw.get("test_id") in ids and kw.get("name"):
+                by_keyword.setdefault(kw["test_id"], []).append(kw["name"])
+            args = [literal(a, local) for a in node.args]
+            for tid, name in zip(args, args[1:]):
+                if tid in ids and name and name not in ids:
+                    by_position.setdefault(tid, []).append(name)
+    return {tid: by_keyword.get(tid, []) + by_position.get(tid, [])
+            for tid in by_keyword.keys() | by_position.keys()}
+
+
 def _extract_test_catalog(module_path: str) -> list[dict]:
     """Extract test IDs, names, and categories from a harness source file.
 
@@ -79,6 +121,12 @@ def _extract_test_catalog(module_path: str) -> list[dict]:
     for tid, name in _TEST_ID_NAME_RE.findall(text):
         if tid in ids:
             id_to_name[tid] = name
+
+    # A regex name the source does not contain is a truncation, so the tree wins there;
+    # where several names are in use, the regex's choice stays what it was.
+    for tid, names in _literal_names(text, ids).items():
+        if id_to_name.get(tid) not in names:
+            id_to_name[tid] = names[0]
 
     id_to_cat: dict[str, str] = {}
     for tid, cat in _TEST_ID_CATEGORY_RE.findall(text):
