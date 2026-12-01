@@ -34,6 +34,15 @@ Three rows stay INCONCLUSIVE against both agents, because neither run establishe
 controls hold. `testing/test_readme_first_run.py` runs these tests and fails if the table is wrong.
 To test your own MCP server, see [Quick Start](#quick-start).
 
+No server to hand? List what would run, without contacting anything:
+
+```bash
+agent-security --version
+agent-security test mcp --simulate
+```
+
+A simulated run exercises nothing, so every row is INCONCLUSIVE and the command exits 2.
+
 If this evidence discipline is useful in your agent-security work, **star this
 repository to follow releases**.
 
