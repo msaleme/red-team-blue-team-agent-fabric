@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Docs: the README opens with a run that moves
+
+The first screen now installs the package, runs the A2A tests against the two bundled mock agents
+and shows the counts. `testing/test_readme_first_run.py` re-derives the table on every run, so it
+cannot go stale. The star request moved up and is still made once; a CI badge was added. No test or
+verdict changed.
+
 ### Docs: the signature-failure profile says how each test reaches a target
 
 A classification says what a control depends on, not whether the test can run against a
