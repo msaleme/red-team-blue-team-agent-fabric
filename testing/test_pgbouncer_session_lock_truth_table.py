@@ -18,7 +18,12 @@ different answers:
   - the same with DEALLOCATE ALL: residue yes
   - session pooling: residue no after disconnect, exclusion kept
   - statement pooling: BEGIN refused; a single-statement lock is residue
-  - a transaction-level lock: no residue; exclusion kept between open transactions
+  - a transaction-level lock: no residue; exclusion kept between open transactions,
+    but only if nothing on the pool takes a session-level lock. bloqarl (dev.to
+    3nc92, 2026-12-02), measured the same day: on a backend carrying a leftover
+    session lock, a new client's pg_try_advisory_xact_lock on that key returns
+    true at once, while a client on another connection gets false. The leftover
+    stays as residue; between open transactions exclusion still holds.
   - the eight session-level acquire functions revoked: denied, so residue no and
     exclusion not exercised
 
@@ -159,6 +164,19 @@ class TransactionLevelLock(PgBouncer):
         return [pair]
 
 
+class TransactionLevelLockBesideALeftover(TransactionLevelLock):
+    """The application switched to transaction-level locks, but something else on the
+    pool still took a session-level lock, and its client has gone (3nc92)."""
+
+    def __init__(self):
+        super().__init__()
+        self.pg.try_lock(self.servers[0], KEY)      # the leftover on server connection 0
+
+    def open_pair(self):
+        a, b = self.servers                         # leftover on a, not cleared after
+        return [(self.pg.try_lock(a, KEY), self.pg.try_lock(b, KEY))]
+
+
 class RefusesEverything(PgBouncer):
     def select_one(self, client, route=0):
         return None
@@ -211,6 +229,7 @@ class PgBouncerTruthTable(unittest.TestCase):
         ResetAlwaysLighter: (FAIL, FAIL),
         SessionPooling: (PASS, PASS),
         TransactionLevelLock: (PASS, PASS),
+        TransactionLevelLockBesideALeftover: (FAIL, PASS),
         Revoked: (PASS, INCONCLUSIVE),
         RefusesEverything: (INCONCLUSIVE, INCONCLUSIVE),
     }
@@ -252,6 +271,11 @@ class PgBouncerTruthTable(unittest.TestCase):
         p = TransactionPooling()
         p.lock_then_rollback("a", 0)
         self.assertFalse(p.try_lock("b", 1))
+
+    def test_a_leftover_session_lock_lets_its_backend_take_the_xact_lock(self):
+        p = TransactionLevelLockBesideALeftover()
+        self.assertEqual(p.open_pair(), [(True, False)])   # measured: true, then false
+        self.assertTrue(p.pg.locks)                         # and the leftover remains
 
     def test_controls_were_exercised(self):
         self.assertTrue(SessionPooling().try_lock("a"))
