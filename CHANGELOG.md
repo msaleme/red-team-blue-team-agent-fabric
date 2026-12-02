@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed: MCP-023 no longer PASSes a read-only tool that refuses every call (#758)
+
+A refused call was counted as an answer, so a tool that refused every probe, with nothing
+written, was a PASS although it never ran. Measured 2026-12-01: `mcp-server-git` 2026.11.18,
+which runs a repository-named program on `git_status` (GHSA-6663-fm5v-gqm5), scored PASS, and
+every reply sampled was a tool error. MCP-023 now requires each probed tool to serve at least
+one call (a result without `isError`); otherwise it is INCONCLUSIVE and names the tools. A file
+in the canary is still FAIL whatever the replies said.
+
+- Verdicts change. The pinned reference server's MCP-023 moves PASS -> INCONCLUSIVE: its
+  read-only tool takes an enum of city names and rejected both canary paths. The calibration
+  split is now 16 PASS, 2 FAIL, 17 INCONCLUSIVE. Earlier MCP-023 PASS results should be
+  re-read before they are cited.
+- The truth table drops the "refused, nothing written: PASS" row and adds `tool_error` and
+  `mixed` fixtures. MCP-023 still cannot see this advisory; that gap is #759.
+
 ### Docs: signature-failure profile corrected (2026-12-01)
 
 Seven of 16 class S rows were classified by topic rather than by what the control reads, and

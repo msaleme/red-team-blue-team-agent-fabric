@@ -56,7 +56,12 @@ from mcp_reference_calibration import REFERENCE_SERVER, calibrate, server_comman
 #: tool honoured its annotation under the probe, and a weather lookup that never
 #: writes cannot be told apart from one that refused to. Read the detail line,
 #: which says exactly that, before citing it.
-EXPECTED = {"PASS": 17, "FAIL": 2, "INCONCLUSIVE": 16}
+#:
+#: 2026-12-01: PASS 17 -> 16, INCONCLUSIVE 16 -> 17 (#758). The reading above was
+#: wrong. `location` is an enum of three city names, so both canary calls came back
+#: as input-validation errors (result.isError true): the tool never ran. MCP-023 now
+#: needs at least one served call per probed tool, and says this one served none.
+EXPECTED = {"PASS": 16, "FAIL": 2, "INCONCLUSIVE": 17}
 
 #: The two FAILs are findings about this reference server in this configuration.
 #: MCP-008: it ignores malformed messages without reporting a parse error.

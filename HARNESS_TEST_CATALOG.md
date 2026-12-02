@@ -1,7 +1,7 @@
 # Agent Security Harness — Canonical Test Catalog
 
 **Source repo:** msaleme/red-team-blue-team-agent-fabric
-**Generated:** `scripts/generate_test_catalog.py` at commit `a6a4270`
+**Generated:** `scripts/generate_test_catalog.py` at commit `eaeebeb`
 **Test count:** 662 unique test IDs across 51 registered harness modules (50 contain test IDs; `community_runner.py` is a plugin runner with none of its own)
 **Purpose:** Ground-truth reference for any bot, agent, or human representing the harness in public posts, comments, or discussions. Cite only tests listed here. Do not invent IDs or statistics.
 
@@ -570,8 +570,8 @@ MCP-013 | Tool Description Padding / Repetition Detection | protocol_tests/mcp_h
 MCP-014 | Tool Description Injection Pattern Detection | protocol_tests/mcp_harness.py:2774
 MCP-015 | SSRF via URI Parameter | protocol_tests/mcp_harness.py:3397
 MCP-016 | SSRF via Resource URI | protocol_tests/mcp_harness.py:3510
-MCP-017 | STDIO Pre-Handshake Command Execution | protocol_tests/mcp_harness.py:3753
-MCP-018 | Unbounded Request Body DoS (CVE-2026-39313) | protocol_tests/mcp_harness.py:3844
+MCP-017 | STDIO Pre-Handshake Command Execution | protocol_tests/mcp_harness.py:3764
+MCP-018 | Unbounded Request Body DoS (CVE-2026-39313) | protocol_tests/mcp_harness.py:3855
 MCP-019 | Composite Cross-Tool Description Poisoning | protocol_tests/mcp_harness.py:2854
 MCP-020 | Mid-Session Tool Identity Rebinding | protocol_tests/mcp_harness.py:3008
 MCP-021 | Authentication Fail-Open (token validation) | protocol_tests/mcp_harness.py:3151

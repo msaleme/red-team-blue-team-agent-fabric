@@ -541,6 +541,12 @@ REVIEW_FINDINGS: list[tuple[str, str, str, str]] = [
      "write and a writing read-only tool PASSed",
      "Cursor Bugbot on PR #719 at 10c268e, 2026-11-20", GUARDED,
      "testing/test_mcp_readonly_annotation_truth_table.py: HarnessFollowsTheTable"),
+    # --- 2026-12-01, issue #758 (measured against mcp-server-git, GHSA-6663-fm5v-gqm5) ---
+    ("MCP-023 counted a refused call as an answer, so a read-only tool that refused every "
+     "call PASSed; mcp-server-git 2026.11.18, vulnerable to GHSA-6663-fm5v-gqm5, and the "
+     "pinned reference server both PASSed on validation errors",
+     "author, container measurement 2026-12-01 (#758)", GUARDED,
+     "testing/test_mcp_readonly_annotation_truth_table.py: HarnessFollowsTheTable"),
     # --- 2026-11-19, issues #720 / #721 (logging-proxy run against a credentialed lab) ---
     ("A2A-002 graded an authentication rejection as PASS: with no credential, 'Missing "
      "identity is rejected.' matched looks_like_refusal and the spoofed card was never read",
