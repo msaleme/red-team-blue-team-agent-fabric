@@ -263,7 +263,9 @@ REGISTERS: dict[str, Register] = {
             "a fixture whose refusal quotes the request verbatim, run against every "
             "suite that grades prose: a suite that keeps its pass on it has the defect, "
             "and one that loses it does not"),
-        review_by="2026-12-01"),
+        # Reviewed 2026-12-02: 0 of 74. Empty since 2026-08-31 (jailbreak, gtg1002 and multi_agent
+        # repaired then); nothing has re-entered. Empty registers move to the long date.
+        review_by="2027-03-01"),
     "KNOWN_DUPLICATES": Register(
         numerator=lambda: _mod_duplicates().KNOWN_DUPLICATES,
         population=_protocol_module_files,
@@ -275,7 +277,9 @@ REGISTERS: dict[str, Register] = {
             "a module that re-implements the refusal predicate, added to a scratch "
             "tree, must be caught by the duplicate detector before this register can be "
             "called retired"),
-        review_by="2026-12-01"),
+        # Reviewed 2026-12-02: 0 of 82. Empty since #483 (2026-08-31); the guard that reports a new
+        # re-implementation is unchanged. Long date.
+        review_by="2027-03-01"),
     "UNREAD": Register(
         numerator=lambda: _mod_refusal().UNREAD,
         population=lambda: _mod_refusal()._prose_or_indicator_graded(),
@@ -300,7 +304,8 @@ REGISTERS: dict[str, Register] = {
             "a module carrying INCONCLUSIVE only in prose must fail the structural "
             "check when its result is serialised and re-read; the round trip is the "
             "control"),
-        review_by="2026-12-01"),
+        # Reviewed 2026-12-02: 0 of 49. Empty since #465 (2026-08-31). Long date.
+        review_by="2027-03-01"),
     "UNCONTROLLED": Register(
         numerator=lambda: _mod_detectors().UNCONTROLLED,
         population=lambda: _mod_detectors().TestTheUncontrolledQueue._source_scanning_tests(),
@@ -315,7 +320,13 @@ REGISTERS: dict[str, Register] = {
         # test_documented_test_ids_resolve, test_evidence_integrity_registers, test_harness_base_adoption,
         # test_inconclusive_summary, test_json_stdout_purity, test_refusal_establishes_a_pass. Debt with no
         # movement for five weeks; short date.
-        review_by="2026-12-01"),
+        # Reviewed 2026-12-02: 6 of 15, the same six, now unchanged for over nine weeks. Each carries a
+        # recorded reason in UNCONTROLLED. Five record that the test derives a population and asserts
+        # behaviour, which is the alternative this register's positive control names; the sixth
+        # (test_documented_test_ids_resolve) has controls in its own docstring and waits on a document
+        # seed in the shared harness. The debt is recorded reasons, not unread files. Not retired here:
+        # moving them out is a change to the queue's rules, not a review.
+        review_by="2027-01-15"),
     "GRANDFATHERED": Register(
         numerator=lambda: getattr(_mod_base_adoption(), "GRANDFATHERED", ()),
         population=_protocol_module_files,
@@ -389,7 +400,11 @@ REGISTERS: dict[str, Register] = {
         # CVE-007, CVE-008, WT-003, WT-004) and 7 narrow observations (L4-029, L4-031, L4-033, OR-020, X4-010,
         # X4-017, X4-053). The recorded reasons were re-read; the row code was not, so short date.
         # X4-010 and X4-017 are also two of the five x402 rows #672 keeps graded on a spec target.
-        review_by="2026-12-01"),
+        # Reviewed 2026-12-02: 12 of 657 (the population grew by 13 with new rows; the numerator did
+        # not move). The row code of all twelve was read this time and matches the recorded reading.
+        # The weakest is L4-031, an error-rate tolerance that any host answering anything passes; it is
+        # labelled narrow, and is the first candidate to move to INCONCLUSIVE.
+        review_by="2027-02-01"),
     "GRANDFATHERED_UNLABELLED": Register(
         numerator=lambda: _mod_simulated().GRANDFATHERED_UNLABELLED,
         population=_harnesses_declaring_simulate,
@@ -401,7 +416,9 @@ REGISTERS: dict[str, Register] = {
         positive_control=(
             "a simulated run whose PASS rows carry the row-level scope marker, and a "
             "scope ratchet that rejects the same rows without it"),
-        review_by="2026-12-01"),
+        # Reviewed 2026-12-02: 3 of 24 (cloud-agents, crewai-cve, mcp-tool-poisoning), unchanged since
+        # the register was set on 2026-09-07. No movement in three months; short date.
+        review_by="2027-01-05"),
     "GRANDFATHERED_UNREADABLE": Register(
         numerator=lambda: _mod_simulated().GRANDFATHERED_UNREADABLE,
         population=_harnesses_declaring_simulate,
@@ -413,7 +430,9 @@ REGISTERS: dict[str, Register] = {
         positive_control=(
             "a simulated run that writes a report the scope ratchet can read; until "
             "then the module's simulated rows are unmeasured, not clean"),
-        review_by="2026-12-01"),
+        # Reviewed 2026-12-02: 4 of 24 (framework, kill-switch, receipt-claim, watermark), unchanged
+        # since 2026-09-07. No movement in three months; short date.
+        review_by="2027-01-05"),
     "VERDICT_WITHOUT_SURFACE": Register(
         # Every live-target harness against a closed port, a 404-everywhere and
         # a bare-403-everywhere host. The denominator is every cell those three
