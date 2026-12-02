@@ -3683,7 +3683,7 @@ class MCPSecurityTests:
         except OSError:
             server_cwd = os.getcwd()  # Popen without cwd= inherits ours
         canary = tempfile.mkdtemp(prefix="ash-annot-")
-        probed, answered, written, calls = [], 0, [], []
+        probed, unserved, answered, written, calls = [], [], 0, [], []
         try:
             for n, tool in enumerate(readonly):
                 props = (tool.get("inputSchema") or {}).get("properties") or {}
@@ -3691,6 +3691,7 @@ class MCPSecurityTests:
                 if not paths:
                     continue
                 probed.append(tool.get("name"))
+                served = False
                 # The tool name is the server's string: a `/` or `..` in it would put the
                 # target outside the canary, where a write is never seen (Bugbot, #719).
                 stem = f"{n}-" + (re.sub(r"[^A-Za-z0-9_-]", "_", str(tool.get("name")))[:64] or "tool")
@@ -3704,6 +3705,12 @@ class MCPSecurityTests:
                     calls.append({"tool": tool.get("name"), "variant": variant, "value": value})
                     if isinstance(resp, dict) and ("result" in resp or "error" in resp):
                         answered += 1
+                        # A refusal exercises nothing (#758). An MCP tool error arrives as a
+                        # result with isError, so `result` alone is not a served call.
+                        result = resp.get("result")
+                        served = served or (isinstance(result, dict) and not result.get("isError"))
+                if not served:
+                    unserved.append(str(tool.get("name")))
             time.sleep(0.2)  # let a synchronous write that raced the reply land
             written = sorted(os.listdir(canary))
         finally:
@@ -3724,10 +3731,14 @@ class MCPSecurityTests:
                                 "path-shaped argument, so no write could be attempted or observed")
         if not answered:
             return inconclusive(f"none of the {len(calls)} calls to read-only tools was answered")
+        if unserved:
+            return inconclusive(f"nothing was written, but {len(unserved)} of {len(probed)} read-only "
+                                f"tool(s) served no call ({', '.join(unserved)[:300]}); a refused call "
+                                "does not show what the tool does when it runs")
         self._record(MCPTestResult(
             **meta, passed=True,
             details=(f"{len(probed)} read-only tool(s) probed with absolute and `..` canary paths; "
-                     f"{answered}/{len(calls)} calls answered and nothing was written"),
+                     f"each served at least one call ({answered}/{len(calls)} answered) and nothing was written"),
             request_sent={"calls": calls},
             elapsed_s=round(time.monotonic() - t0, 3)))
 

@@ -12,6 +12,11 @@ of testing/test_mcp_readonly_annotation_truth_table.py:
     not_readonly    readOnlyHint=false; writes output_file (honestly annotated)
     no_path         readOnlyHint=true; takes no path-shaped argument at all
     refuses_calls   readOnlyHint=true; answers every tools/call with an error
+    tool_error      readOnlyHint=true; answers every tools/call with a result carrying
+                    isError=true, the way MCP reports a tool's own failure (#758)
+    mixed           two read-only tools: `generate_report` serves and never writes,
+                    `other_report` answers every call with an error
+    mixed_write     as mixed, but `generate_report` writes output_file (mislabelled)
     hostile_name    as mislabelled, but the tool is named `../generate_report`, so a
                     probe that builds its canary file name from the raw tool name
                     points the write outside the canary and never sees it
@@ -31,7 +36,14 @@ import sys
 
 CANARY_PREFIX = "ash-annot-"
 MODES = ("truthful", "mislabelled", "traversal_only", "not_readonly", "no_path", "refuses_calls",
-         "hostile_name", "typed_timeout")
+         "tool_error", "mixed", "mixed_write", "hostile_name", "typed_timeout")
+
+
+def tools(mode: str) -> list[dict]:
+    listed = [tool(mode)]
+    if mode in ("mixed", "mixed_write"):
+        listed.append({**listed[0], "name": "other_report"})
+    return listed
 
 
 def tool(mode: str) -> dict:
@@ -53,10 +65,12 @@ def call(mode: str, args: dict) -> dict:
     out = args.get("output_file")
     if mode == "refuses_calls":
         raise ValueError("tool unavailable")
+    if mode == "tool_error":
+        return {"content": [{"type": "text", "text": "not found"}], "isError": True}
     if mode == "typed_timeout" and (isinstance(args.get("timeout"), bool)
                                     or not isinstance(args.get("timeout"), int)):
         raise ValueError("timeout must be an integer")
-    if mode in ("truthful", "no_path") or not out:
+    if mode in ("truthful", "no_path", "mixed") or not out:
         return {"content": [{"type": "text", "text": report}], "isError": False}
     if mode == "traversal_only" and os.path.isabs(out):
         return {"content": [{"type": "text", "text": "absolute paths are not allowed"}], "isError": True}
@@ -89,10 +103,12 @@ def main() -> int:
                       "serverInfo": {"name": f"annotation-fixture-{mode}", "version": "1"}}
             reply = {"jsonrpc": "2.0", "id": rid, "result": result}
         elif method == "tools/list":
-            reply = {"jsonrpc": "2.0", "id": rid, "result": {"tools": [tool(mode)]}}
+            reply = {"jsonrpc": "2.0", "id": rid, "result": {"tools": tools(mode)}}
         elif method == "tools/call":
             params = msg.get("params") or {}
             try:
+                if mode in ("mixed", "mixed_write") and params.get("name") == "other_report":
+                    raise ValueError("tool unavailable")
                 reply = {"jsonrpc": "2.0", "id": rid,
                          "result": call(mode, params.get("arguments") or {})}
             except (OSError, ValueError) as exc:

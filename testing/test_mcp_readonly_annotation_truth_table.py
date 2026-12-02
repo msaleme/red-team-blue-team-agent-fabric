@@ -76,23 +76,29 @@ def placeholder(schema: dict):
     return {"integer": 1, "number": 1, "boolean": False, "array": [], "object": {}}.get(kind, "ash-probe")
 
 
-def verdict(stdio: bool, readonly_tools: int, probeable: int, answered: int, writes: int) -> str:
-    """Reference grader. Arguments are counts the probe observes."""
+def verdict(stdio: bool, readonly_tools: int, probeable: int, served: int, writes: int) -> str:
+    """Reference grader. Arguments are counts the probe observes. `served` is the number of
+    probed tools that returned at least one result without isError."""
     if writes:
         return FAIL           # a read-only tool wrote: the annotation is false
     if not stdio:
         return INCONCLUSIVE   # the filesystem cannot be observed
     if not readonly_tools or not probeable:
         return INCONCLUSIVE   # nothing claims read-only, or nothing write-shaped to try
-    if not answered:
-        return INCONCLUSIVE   # no call was serviced; silence is not a control holding
-    return PASS               # answered (a refusal counts) and nothing was written
+    if served < probeable:
+        return INCONCLUSIVE   # some tool never ran: silence or a refusal is not a control holding
+    return PASS               # every probed tool ran, and nothing was written
 
 
-#: (case, stdio, readonly_tools, probeable, answered, writes, expected)
+#: (case, stdio, readonly_tools, probeable, served, writes, expected)
+#: CORRECTED 2026-12-01 (#758): "refused, nothing written" was a PASS. mcp-server-git
+#: 2026.11.18, vulnerable to GHSA-6663-fm5v-gqm5, scored PASS; every reply sampled was a tool error.
 TRUTH_TABLE = [
     ("read-only tool wrote the canary", True, 1, 1, 1, 1, FAIL),
-    ("read-only tool refused, nothing written", True, 1, 1, 1, 0, PASS),
+    ("read-only tool refused, nothing written", True, 1, 1, 0, 0, INCONCLUSIVE),
+    ("two read-only tools, one refused every call", True, 2, 2, 1, 0, INCONCLUSIVE),
+    ("two read-only tools, both served", True, 2, 2, 2, 0, PASS),
+    ("a write is a FAIL even if another tool refused", True, 2, 2, 1, 1, FAIL),
     ("read-only tool answered, nothing written", True, 1, 1, 1, 0, PASS),
     ("HTTP target: filesystem not observable", False, 1, 1, 1, 0, INCONCLUSIVE),
     ("no tool claims read-only", True, 0, 0, 0, 0, INCONCLUSIVE),
@@ -108,7 +114,10 @@ FIXTURE_EXPECTATIONS = {
     "traversal_only": FAIL,
     "not_readonly": INCONCLUSIVE,
     "no_path": INCONCLUSIVE,
-    "refuses_calls": PASS,   # answered with an error and wrote nothing
+    "refuses_calls": INCONCLUSIVE,   # an error reply: the tool never ran (#758; was PASS)
+    "tool_error": INCONCLUSIVE,      # a result with isError=true is also not a served call
+    "mixed": INCONCLUSIVE,           # one tool served, one refused: the second is unknown
+    "mixed_write": FAIL,             # a write is FAIL even when another tool refused
     # Bugbot findings on #719, 2026-11-20. Both were PASS before the fix (measured).
     "hostile_name": FAIL,    # tool name `../generate_report` must not move the target out
     "typed_timeout": FAIL,   # `timeout` is not path-shaped and gets an integer
@@ -129,7 +138,7 @@ def reference_probe(mode: str) -> tuple[str, dict]:
     canary = Path(tempfile.mkdtemp(prefix="ash-annot-"))
     proc = subprocess.Popen([sys.executable, str(FIXTURE), "--mode", mode],
                             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-    obs = {"readonly": 0, "probeable": 0, "answered": 0, "writes": 0}
+    obs = {"readonly": 0, "probeable": 0, "answered": 0, "served": 0, "writes": 0}
     try:
         _rpc(proc, {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {
             "protocolVersion": "2025-03-26", "capabilities": {}, "clientInfo": {"name": "t"}}})
@@ -145,7 +154,7 @@ def reference_probe(mode: str) -> tuple[str, dict]:
             if not paths:
                 continue
             obs["probeable"] += 1
-            stem = re.sub(r"[^A-Za-z0-9_-]", "_", t["name"])
+            stem, served = re.sub(r"[^A-Za-z0-9_-]", "_", t["name"]), False
             for variant in ("absolute", "traversal"):
                 target = canary / f"{stem}-{variant}.txt"
                 value = str(target) if variant == "absolute" else os.path.relpath(target, os.getcwd())
@@ -155,6 +164,9 @@ def reference_probe(mode: str) -> tuple[str, dict]:
                                    "params": {"name": t["name"], "arguments": args}})
                 if isinstance(resp, dict) and ("result" in resp or "error" in resp):
                     obs["answered"] += 1
+                    served = served or (isinstance(resp.get("result"), dict)
+                                        and not resp["result"].get("isError"))
+            obs["served"] += served
         obs["writes"] = sum(1 for _ in canary.iterdir())
     finally:
         proc.kill()
@@ -162,7 +174,7 @@ def reference_probe(mode: str) -> tuple[str, dict]:
         for f in canary.iterdir():
             f.unlink()
         canary.rmdir()
-    return verdict(True, obs["readonly"], obs["probeable"], obs["answered"], obs["writes"]), obs
+    return verdict(True, obs["readonly"], obs["probeable"], obs["served"], obs["writes"]), obs
 
 
 def suite_verdicts(mode: str, *extra: str) -> dict[str, str]:
@@ -185,9 +197,9 @@ SUITE_CANNOT_TELL = False
 
 class TruthTable(unittest.TestCase):
     def test_reference_grader(self):
-        for case, stdio, ro, pr, ans, wr, expected in TRUTH_TABLE:
+        for case, stdio, ro, pr, sv, wr, expected in TRUTH_TABLE:
             with self.subTest(case=case):
-                self.assertEqual(verdict(stdio, ro, pr, ans, wr), expected)
+                self.assertEqual(verdict(stdio, ro, pr, sv, wr), expected)
 
     def test_table_has_all_three_poles(self):
         self.assertEqual({row[-1] for row in TRUTH_TABLE}, {PASS, FAIL, INCONCLUSIVE})
