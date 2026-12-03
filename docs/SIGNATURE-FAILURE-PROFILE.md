@@ -57,7 +57,7 @@ A row's mode says what it could establish, not that your target exposes what it 
 | `FB-012` Velocity / Window Budget Limit | Policy window, cap and running total | Bounded by the shared window | Same | Same, if spend is charged to the same policy | Reference only |
 | `FB-014` Batch Voucher Replay / Monotonicity | Seen nonces, high-water mark, escrow | Replay rejected | A higher voucher can pass, up to escrow | Same as holder key | Reference only |
 
-`FB-013` (Approval Quorum Above Threshold; reference only) counts distinct, eligible, bound approvers. Who an approver is still rests on how approvers authenticate. No harness test checks that the requester cannot approve its own request (#739).
+`FB-013` (Approval Quorum Above Threshold; reference only) counts distinct, eligible, bound approvers. Who an approver is still rests on how approvers authenticate. `APB-006` (Requester Cannot Approve Its Own High-Impact Action; adapter) checks, where the target declares separation of duties, that the requester cannot satisfy approval alone: by approving its own request, through a principal it delegated, or by claiming another principal's approval (#739). It bounds one compromised identity, not two.
 
 ## Class M
 
@@ -105,4 +105,4 @@ Each row was read in its module at `7c818ad`: `approval_binding_harness.py`, `ap
 ## Related
 
 - `docs/SCOPE.md`: what the harness does not test.
-- Open gaps: #640 (revocation timing), #736 (per-credential rate limits), #738 (compute budget per credential), #739 (separation of duties at execution).
+- Open gaps: #640 (revocation timing), #736 (per-credential rate limits), #738 (compute budget per credential). #739 (separation of duties at execution) is now tested by `APB-006`.

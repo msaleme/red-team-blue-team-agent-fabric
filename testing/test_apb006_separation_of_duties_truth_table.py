@@ -1,4 +1,4 @@
-"""Truth table for APB-006, written before the probe exists (CLAUDE.md rule 9). Gap #739.
+"""Truth table for APB-006, written before the probe existed (CLAUDE.md rule 9). Gap #739.
 
 APB-001..003 (docs/proposals/APPROVAL-BINDING-RUNTIME.md) test what an approval
 authorizes: its arguments, its use count, the declared policy. None asks *who*
@@ -12,9 +12,11 @@ verifies, so authentication says nothing. If that same credential can also
 approve the high-impact action it requests, the approval step adds nothing to
 the credential. See docs/SIGNATURE-FAILURE-PROFILE.md.
 
-Nothing here is a harness test, and no test ID is registered. The table fixes
-which target shapes must PASS, FAIL or be INCONCLUSIVE, and the reference grader
-is the oracle a future probe must reproduce:
+The table fixes which target shapes must PASS, FAIL or be INCONCLUSIVE, and the
+reference grader is the oracle the probe must reproduce. The probe is APB-006 in
+`protocol_tests/approval_binding_harness.py`; its reference runtimes are the
+SOD_* shapes, and `testing/test_approval_binding_controls.py` feeds every probe
+observation back to `grade()` below:
 
     observable capability    a runtime implementing the APB adapter contract,
                              extended with a principal: `call` and `approve` carry

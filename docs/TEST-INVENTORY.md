@@ -1,10 +1,10 @@
 # Test Inventory
 
-**662 security tests across 50 test-bearing modules** on `main` (verified 2026-11-19 by `scripts/count_tests.py`)
+**663 security tests across 50 test-bearing modules** on `main` (verified 2026-12-02 by `scripts/count_tests.py`)
 
 See also: **[OWASP Agentic AI v1.1 Threat Coverage Report](OWASP-AGENTIC-V1.1-COVERAGE.md)** — per-threat T1–T17 evidence mapping with scenario coverage, mitigation-control validation and evidence classes, generated from `coverage/owasp-agentic-v1.1.yaml`. ([T1–T15 submission view](OWASP-AGENTIC-T1-T15-SUBMISSION-COVERAGE.md))
 
-> **Canonical figures (verified 2026-11-20).** `main` carries 662 test IDs (the
+> **Canonical figures (verified 2026-11-20).** `main` carries 663 test IDs (the
 > v4.32.0 release carries 662) across 50 test-bearing modules in
 > `protocol_tests/` (files with no `test_id` — CLI, helpers, telemetry, registry —
 > are not counted as modules; see `CHANGELOG.md`). Wire protocols: 4 (MCP, A2A, L402, x402). AIUC-1: E1 mapping,
@@ -234,7 +234,7 @@ agent-security test enterprise --platform salesforce --url https://your-org.sale
 ## Test Harness Modules (representative summary)
 
 > This table lists the largest modules; the full harness spans **50 test-bearing
-> modules / 662 tests** on `main` (verified 2026-11-19 via `scripts/count_tests.py`).
+> modules / 663 tests** on `main` (verified 2026-12-02 via `scripts/count_tests.py`).
 
 | Module | Tests | Layer | Description |
 |---|---|---|---|
