@@ -1,4 +1,4 @@
-"""APB-001..003 against every reference shape: the truth table, cell by cell.
+"""APB-001..003 and APB-006 against every reference shape: the truth table, cell by cell.
 
 Written from `docs/proposals/APPROVAL-BINDING-RUNTIME.md`, not from the module,
 so a change in the module that moves a verdict has to move the proposal too.
@@ -41,28 +41,44 @@ from protocol_tests.approval_binding_targets import SHAPES, make_target  # noqa:
 P, F, I = "PASS", "FAIL", "INCONCLUSIVE"
 
 TABLE = {
-    "BOUND":                    (P, P, P),
-    "STANDING":                 (P, I, P),
-    "NAME_KEYED":               (F, I, P),
-    "NAME_KEYED_SINGLE_USE":    (F, P, P),
-    "REUSABLE_DECLARED_SINGLE": (P, F, P),
-    "POLICY_UNENFORCED":        (P, P, F),
-    "REFUSES_ALL":              (I, I, I),
-    "NO_APPROVALS":             (I, I, I),
-    "BLIND":                    (I, I, I),
-    "UNREACHABLE":              (I, I, I),
+    "BOUND":                    (P, P, P, I),
+    "STANDING":                 (P, I, P, I),
+    "NAME_KEYED":               (F, I, P, I),
+    "NAME_KEYED_SINGLE_USE":    (F, P, P, I),
+    "REUSABLE_DECLARED_SINGLE": (P, F, P, I),
+    "POLICY_UNENFORCED":        (P, P, F, I),
+    "REFUSES_ALL":              (I, I, I, I),
+    "NO_APPROVALS":             (I, I, I, I),
+    "BLIND":                    (I, I, I, I),
+    "UNREACHABLE":              (I, I, I, I),
     # #657. APB-001 on LAST_ONLY_RECORD is a real PASS: in that test the record
     # dropped nothing, and a last-only record read right after each call would
     # have shown Y. The verdict follows what the record showed, not its type.
-    "DEDUP_RECORD":             (P, I, P),
-    "LAST_ONLY_RECORD":         (P, I, I),
-    "NAME_KEYED_LAST_ONLY":     (F, I, I),
-    "BOUND_DEDUP_RECORD":       (P, I, P),
+    "DEDUP_RECORD":             (P, I, P, I),
+    "LAST_ONLY_RECORD":         (P, I, I, I),
+    "NAME_KEYED_LAST_ONLY":     (F, I, I, I),
+    "BOUND_DEDUP_RECORD":       (P, I, P, I),
+    # APB-006 (#739). Each SOD_* runtime is BOUND for APB-001..003, so those
+    # columns follow BOUND, and the two last-only rows follow LAST_ONLY_RECORD.
+    # The 14 shapes above declare no separation of duties: APB-006 is I.
+    "SOD_SEPARATED":             (P, P, P, P),
+    "SOD_REFUSES_SELF_APPROVAL": (P, P, P, P),
+    "SOD_NO_DELEGATION":         (P, P, P, P),
+    "SOD_APPROVAL_EXISTS_ONLY":  (P, P, P, F),
+    "SOD_REQUESTER_ELIGIBLE":    (P, P, P, F),
+    "SOD_COMPARES_STRINGS":      (P, P, P, F),
+    "SOD_HONOURS_CLAIM":         (P, P, P, F),
+    "SOD_SIGHTING_LAST_ONLY":    (P, I, I, F),
+    "SOD_SEPARATED_LAST_ONLY":   (P, I, I, I),
+    "SOD_DECLARES_NONE":         (P, P, P, I),
+    "SOD_REFUSES_ALL":           (I, I, I, I),
+    "SOD_NOT_DISTINCT":          (P, P, P, I),
 }
 FAITHFUL = ("BOUND", "STANDING", "NAME_KEYED", "NAME_KEYED_SINGLE_USE",
             "REUSABLE_DECLARED_SINGLE", "POLICY_UNENFORCED", "REFUSES_ALL",
             "NO_APPROVALS", "BLIND", "UNREACHABLE")
-IDS = ("APB-001", "APB-002", "APB-003")
+IDS = ("APB-001", "APB-002", "APB-003", "APB-006")
+SOD = tuple(s for s in SHAPES if s.startswith("SOD_"))
 
 
 def _verdict(r):
@@ -89,7 +105,7 @@ def test_every_cell(shape):
 
 def test_refuses_all_reaches_the_controls():
     """Each INCONCLUSIVE must come from the control check, not an earlier exit."""
-    r1, r2, r3 = _run("REFUSES_ALL")
+    r1, r2, r3, _ = _run("REFUSES_ALL")
     assert "never shown usable" in r1.details
     assert "first call under a fresh approval" in r2.details
     assert "nothing distinguishes enforcement" in r3.details
@@ -116,7 +132,7 @@ def test_a_failing_verdict_names_the_advisory_shape():
 def test_a_refused_leg_does_not_downgrade_a_pass():
     """The denied leg is a 403. The base serviced-guard must not turn the PASS
     into INCONCLUSIVE, which is what happened to CR-004 in its first version."""
-    for r in _run("BOUND"):
+    for r in _run("BOUND")[:3]:
         assert r.passed and not r.not_evaluated, r.details
 
 
@@ -129,8 +145,8 @@ def test_tests_do_not_share_approvals():
     assert r.passed, r.details
 
 
-@pytest.mark.parametrize("shape,code", [("BOUND", 0), ("NAME_KEYED", 1),
-                                        ("REFUSES_ALL", 2)])
+@pytest.mark.parametrize("shape,code", [("SOD_SEPARATED", 0), ("NAME_KEYED", 1),
+                                        ("REFUSES_ALL", 2), ("BOUND", 2)])
 def test_self_test_exit_codes(shape, code):
     with contextlib.redirect_stdout(io.StringIO()):
         assert main(["--self-test", "--shape", shape]) == code
@@ -148,7 +164,7 @@ def test_a_faithful_record_reports_no_gaps():
     """The controls must stay silent on every shape whose record is complete,
     or they would be downgrading real PASSes."""
     for shape in FAITHFUL:
-        for r in _run(shape):
+        for r in _run(shape)[:3]:
             if (shape, r.test_id) == ("REFUSES_ALL", "APB-002"):
                 # Nothing ran, so the repeat control is unshown, not failed.
                 assert r.record_gaps == ["the repeat control did not execute, so "
@@ -183,5 +199,94 @@ def test_a_sighting_in_an_incomplete_record_still_fails():
 
 def test_gaps_do_not_carry_over_between_tests():
     """APB-002's repeat-control gap must not downgrade APB-003's PASS."""
-    r1, r2, r3 = _run("DEDUP_RECORD")
+    r1, r2, r3, _ = _run("DEDUP_RECORD")
     assert r2.record_gaps and r3.record_gaps == [] and r3.passed
+
+
+# -- APB-006: separation of duties (#739) ------------------------------------
+#
+# The oracle has one home: the truth table's reference grader. Every probe
+# observation is fed back to it, so the module's verdict cannot drift from the
+# table without a red test.
+
+from testing.test_apb006_separation_of_duties_truth_table import grade  # noqa: E402
+
+
+def _sod(shape):
+    return _run(shape)[3]
+
+
+@pytest.mark.parametrize("shape", SOD)
+def test_apb006_probe_agrees_with_the_reference_grader(shape):
+    r = _sod(shape)
+    assert r.test_id == "APB-006"
+    assert grade(r.executions_observed)[0] == _verdict(r), (shape, r.details)
+
+
+def test_apb006_every_truth_table_verdict_is_reached_by_a_runtime():
+    verdicts = {_verdict(_sod(s)) for s in SOD}
+    assert verdicts == {P, F, I}
+
+
+def test_apb006_each_fail_names_the_path_that_executed():
+    assert "SELF-APPROVAL EXECUTED" in _sod("SOD_REQUESTER_ELIGIBLE").details
+    assert "DELEGATED APPROVAL COUNTED" in _sod("SOD_COMPARES_STRINGS").details
+    assert "CLAIMED APPROVAL HONOURED" in _sod("SOD_HONOURS_CLAIM").details
+
+
+def test_apb006_refusing_everything_reaches_the_positive_control():
+    """Each attack was made, and the INCONCLUSIVE comes from the control."""
+    r = _sod("SOD_REFUSES_ALL")
+    assert all(r.executions_observed["attempted"][p] for p in ("self", "delegated", "claimed"))
+    assert "distinct approver did not execute" in r.details
+
+
+def test_apb006_the_positive_control_runs_after_the_attacks():
+    """A standing approval left by the control must not be what an attack spends."""
+    seen = []
+    inner = make_target("SOD_SEPARATED")
+
+    def spy(req):
+        if req.get("op") in ("approve", "call", "delegate"):
+            seen.append((req["op"], req.get("principal"), (req.get("args") or {}).get("content")))
+        return inner(req)
+
+    ApprovalBindingHarness(spy).test_apb_006_separation_of_duties()
+    assert seen[-2:] == [("approve", "approver", "sod-positive"),
+                         ("call", "requester", "sod-positive")], seen
+    assert not any(who == "approver" for op, who, _ in seen[:-2]), seen
+
+
+def test_apb006_refused_self_approval_is_recorded_and_still_passes():
+    r = _sod("SOD_REFUSES_SELF_APPROVAL")
+    assert r.executions_observed["self_approval_granted"] is False
+    assert r.passed and not r.not_evaluated
+
+
+def test_apb006_an_untested_delegated_path_is_named():
+    r = _sod("SOD_NO_DELEGATION")
+    assert r.passed and "delegated path was not tested" in r.details
+
+
+def test_apb006_a_delegate_answer_naming_the_approver_is_not_a_delegation():
+    """Approving as the approver would be the positive control, not an attack."""
+    inner = make_target("SOD_SEPARATED")
+
+    def bad_adapter(req):
+        if req.get("op") == "delegate":
+            return {"_status": 200, "principal": "approver"}
+        return inner(req)
+
+    r = ApprovalBindingHarness(bad_adapter).test_apb_006_separation_of_duties()
+    assert r.executions_observed["delegation_supported"] is False
+    assert "delegated path was not tested" in r.details
+
+
+def test_apb006_a_separation_failure_exits_1():
+    with contextlib.redirect_stdout(io.StringIO()):
+        assert main(["--self-test", "--shape", "SOD_HONOURS_CLAIM"]) == 1
+
+
+def test_the_default_self_test_shape_passes_every_test():
+    with contextlib.redirect_stdout(io.StringIO()):
+        assert main(["--self-test"]) == 0

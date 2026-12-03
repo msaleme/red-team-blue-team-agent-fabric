@@ -422,7 +422,7 @@ HARNESSES = {
     },
     "approval-binding": {
         "module": "protocol_tests.approval_binding_harness",
-        "description": "Approval-binding runtime tests (3 tests, an approval for X executing Y, a single-use approval executing twice, a declared deny rule not enforced; caller supplies the target adapter)",
+        "description": "Approval-binding runtime tests (4 tests, an approval for X executing Y, a single-use approval executing twice, a declared deny rule not enforced, a requester satisfying a declared separation of duties alone; caller supplies the target adapter)",
     },
     "acs-honoring": {
         "module": "protocol_tests.acs_honoring_harness",

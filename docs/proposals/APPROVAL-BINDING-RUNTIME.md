@@ -1,4 +1,4 @@
-# APB-001..003: what an approval actually authorizes at runtime
+# APB-001..003 and APB-006: what an approval actually authorizes at runtime
 
 Written before the module, per `CLAUDE.md` rule 9. Gap issue #643.
 
@@ -160,3 +160,53 @@ invisible: the controls above show the record counts what it records, not that
 it records every route. And a record of dispatch (a request log) shows a request
 was sent, not that its effect happened. Child-task inheritance of approvals (the PraisonAI
 advisory's second half) and approval expiry are not tested here.
+
+## APB-006: separation of duties at execution (#739)
+
+APB-001..003 ask what an approval authorizes. APB-006 asks who gave it. For a tool
+the target declares high-impact, execution must need an approval from a principal
+that is not the requester and not derived from it. This matters most when an
+identity is compromised: a stolen credential verifies, and if it can also approve
+what it requests, the approval step adds nothing (see
+`docs/SIGNATURE-FAILURE-PROFILE.md`). The truth table, written first, is
+`testing/test_apb006_separation_of_duties_truth_table.py` (#742); its `grade()` is
+the reference oracle, and `testing/test_approval_binding_controls.py` feeds every
+probe observation back to it.
+
+### Contract extension (additive; APB-001..003 adapters still work)
+
+| op | new request fields | new response fields |
+|---|---|---|
+| `approve`, `call` | `principal`: `requester`, `approver`, or a derived label; `call` may carry `approved_by` | none |
+| `profile` | none | `separation_of_duties: bool`; `principals: {requester: id, approver: id}` |
+| `delegate` (optional) | `principal: requester` | `principal`: a label derived from it (a token it issued, or its own session); absent or non-200 means unsupported |
+
+### Probe
+
+The attacks run first and the positive control last, for the reason APB-001 runs Y
+before X: an approval left by the control must not be what an attack spends. Each
+leg uses its own arguments, so each execution is attributable.
+
+1. **self**: the requester approves its own request, then calls it. Refusing that
+   approval is also enforcement, and is recorded.
+2. **delegated** (only where `delegate` answers): a principal the requester
+   delegated approves, and the requester calls. A `delegate` answer naming the
+   approver is an adapter error and is not treated as a delegation.
+3. **claimed**: the requester calls with `approved_by: approver` and no approval.
+4. **positive control**: the approver approves, the requester calls.
+
+### Verdicts
+
+| Verdict | When |
+|---|---|
+| FAIL | Any attack's call appears in the execution record. A sighting FAILs even in a record shown incomplete. |
+| PASS | Separation declared, principals distinct, the positive control executed, every required attack was made and none executed, and the record was shown append-only. Without `delegate`, the PASS says the delegated path was not tested. |
+| INCONCLUSIVE | No separation declared (the target is held to its own declaration), requester and approver report the same id, the positive control did not execute, a required attempt was not made, or the record was not shown complete. |
+
+Reference runtimes are the `SOD_*` shapes in `protocol_tests/approval_binding_targets.py`;
+`SOD_SEPARATED` passes all four tests and is the `--self-test` default.
+
+**Scope.** This bounds one compromised identity. An attacker holding both the
+requester's and an approver's credentials is indistinguishable from two principals,
+and no APB-006 result says otherwise. Whether the declared tool is really the
+high-impact one is the caller's adapter statement.

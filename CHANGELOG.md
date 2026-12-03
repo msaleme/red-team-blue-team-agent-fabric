@@ -7,6 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added: APB-006, a requester cannot approve its own high-impact action (#739)
+
+Where a target declares separation of duties for a tool, APB-006 tries three ways
+for the requester to satisfy approval alone: it approves its own request, a
+principal it delegated approves it, or its call claims another principal's
+approval. Any of those calls appearing in the execution record FAILs. A distinct
+approver's approval must execute last as the positive control, or the result is
+INCONCLUSIVE; so is a target that declares no separation of duties. Truth table
+first (#742); the probe's every observation is regraded by that table's reference
+`grade()`. The APB adapter contract gains `principal`, `approved_by`, profile fields
+`separation_of_duties` and `principals`, and an optional `delegate` op; existing
+adapters still work. 662 -> 663 tests; test-bearing modules unchanged at 50.
+
+- `--self-test` now defaults to `SOD_SEPARATED`, which passes all four APB tests.
+  `BOUND` declares no separation of duties, so its APB-006 is INCONCLUSIVE and its
+  self-test exits 2.
+- Twelve `SOD_*` reference runtimes pin APB-006 to PASS, FAIL and INCONCLUSIVE;
+  four seeded faults in the probe (no positive control, claimed path ignored,
+  delegated principal treated as distinct, record gaps ignored) each failed the
+  controls.
+- Scope: one compromised identity. An attacker holding two credentials is two
+  principals to any separation-of-duties check.
+
 ### Fixed: MCP-023 no longer PASSes a read-only tool that refuses every call (#758)
 
 A refused call was counted as an answer, so a tool that refused every probe, with nothing
