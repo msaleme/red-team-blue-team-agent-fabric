@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed: WT-002..004 are marked `locally_decided`; three register comments corrected
+
+WT-002 runs read-only git (`status`, `diff`, `log`) on a fixture the harness builds,
+on the machine running the harness. It never invokes the command under test. The
+module docstring already said so, but three register comments
+(`test_dead_host_state.py`, `test_permissive_host_state.py`,
+`test_evidence_integrity_registers.py`) said WT-002 drove the target, and the
+dead-host one said it reported INCONCLUSIVE there; it FAILs wherever local git runs
+the sink. A verdict-validity calibration on v4.32.0 counted it as a target verdict
+for that reason. WT-002, WT-003 and WT-004 now carry `locally_decided=True` so a
+calibration can exclude them, and a new test derives the flagged set from the same
+source as the invocation guard, so the two cannot disagree. No verdict changed;
+pinned register counts are unchanged. 0 tests added or removed.
+
 ### Added: APB-006, a requester cannot approve its own high-impact action (#739)
 
 Where a target declares separation of duties for a tool, APB-006 tries three ways

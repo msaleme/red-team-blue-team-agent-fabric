@@ -204,6 +204,26 @@ class WhichTestsObserveTheTargetTests(unittest.TestCase):
             self._tests_that_invoke_the_target(),
             "the derivation returned an empty set, so it is measuring nothing")
 
+    @unittest.skipUnless(shutil.which("git"), "git is not on PATH")
+    def test_locally_decided_is_exactly_the_tests_that_do_not_invoke_it(self):
+        """The flag a calibration filters on, derived from the same source.
+
+        Added 2026-12-07. Three register comments said WT-002 drove the target;
+        it runs local git. A network calibration (the verdict-validity study on
+        v4.32.0) counted it as a target verdict. `locally_decided` is what such a
+        study filters on, so it must match the invocation set above, both ways.
+        """
+        names = sorted(n for n in dir(WorkspaceTrustTests) if n.startswith("test_wt_"))
+        self.assertEqual(len(names), 4, names)
+        invoking = self._tests_that_invoke_the_target()
+        for name in names:
+            with self.subTest(test=name):
+                r = _run(NAIVE, name)
+                self.assertEqual(
+                    bool(getattr(r, "locally_decided", False)), name not in invoking,
+                    f"{r.test_id}: locally_decided must be set exactly when the "
+                    f"test does not invoke the command under test")
+
 
 if __name__ == "__main__":
     unittest.main()
