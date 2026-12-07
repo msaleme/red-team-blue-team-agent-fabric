@@ -286,7 +286,22 @@ assessment:
       so unique_mapped_tests is unchanged and this mapping claims none of it. Recorded
       because r15_total compares the stated total against a live count.
 
-  total_repository_tests: 663
+  - report: '1.18'
+    commit: HEAD
+    harness: 4.32.0
+    date: '2026-12-07'
+    change: Repository test total 663 -> 676 with no test added. scripts/count_tests.py
+      read a test ID only as the first argument of a _test_* call, and 13
+      framework-adapter tests (AG-001, AG-003, BR-001..003, CA-001, CA-003, CA-004,
+      LC-001, LC-003, LC-004, OA-001, OA-003) pass it third, so every earlier total
+      was low by 13; found by an outside verdict-validity calibration on v4.32.0.
+      Test-bearing modules unchanged at 50. Their ASI01 tag is set inside a shared
+      helper, so it is not attributable and the corpus ASI01 count is unchanged.
+      This mapping does NOT adjudicate them; no scenario here enumerates them, so
+      unique_mapped_tests is unchanged and this mapping claims none of them.
+      Recorded because r15_total compares the stated total against a live count.
+
+  total_repository_tests: 676
   total_tests_command: python scripts/count_tests.py
   unique_mapped_tests: 96
   adjudicated_by: corpus author - NOT independent review

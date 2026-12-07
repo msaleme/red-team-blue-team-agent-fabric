@@ -7,6 +7,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed (correctness disclosure): the test count has missed 13 framework-adapter tests
+
+`scripts/count_tests.py` read a test ID passed as an argument only when it was the
+**first** argument of a `_test_*` call. Thirteen framework-adapter tests pass it
+third, `_test_prompt_injection(endpoint, payload, test_id, name)`: AG-001, AG-003,
+BR-001..003, CA-001, CA-003, CA-004, LC-001, LC-003, LC-004, OA-001 and OA-003. They
+ran and reported; they were not counted. Each tag's own counter, run on that tag's
+source, reports Framework Adapters as 15 rather than 28 at v0.5.0, v4.9.1, v4.21.2
+and v4.32.0, so totals produced by this script have been low by 13 since it
+existed. v4.32.0 was published as 662 and carries 675; `main`
+moves 663 -> 676 with no test added. Test-bearing modules unchanged at 50.
+
+Found by an outside verdict-validity calibration on v4.32.0
+(https://doi.org/10.5281/zenodo.24947806, section 5.6), which reconciled the counter
+against the IDs the harnesses actually emit.
+
+- One extraction rule, `count_tests.ids_in_source()`, now reads a literal ID in any
+  positional argument. The catalog generator and `--simulate` call it instead of
+  keeping copies of the old pattern; `--simulate` and `HARNESS_TEST_CATALOG.md`
+  missed the same 13, and the catalog now names them from source.
+- `testing/test_count_matches_emitted.py`: every ID the dead-host sweep emits must be
+  counted, and every counted ID it never emits must belong to a harness the sweep
+  excuses (today 18: ADI-001..003, MCP-F-001..004, RCL-001..011, all from harnesses
+  with no `--url`). Seeded: restoring the first-argument rule fails it.
+- Published release records are not rewritten. The v4.32.0 release claim stays
+  pinned at 662, the value its counter produced; README and TEST-INVENTORY now state
+  both figures. The OWASP coverage history gains row 1.18. The 13 carry an ASI01 tag
+  set inside the shared helper, so the corpus ASI01 count does not move.
+
 ### Fixed: WT-002..004 are marked `locally_decided`; three register comments corrected
 
 WT-002 runs read-only git (`status`, `diff`, `log`) on a fixture the harness builds,
