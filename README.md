@@ -9,6 +9,8 @@
 [![ClawScan](https://img.shields.io/badge/ClawScan-Benign-brightgreen)](https://clawhub.ai/msaleme/agent-security-harness)
 [![Static Analysis](https://img.shields.io/badge/Static%20Analysis-Benign-brightgreen)](https://clawhub.ai/msaleme/agent-security-harness)
 [![VirusTotal](https://img.shields.io/badge/VirusTotal-0%2F92_Clean-brightgreen)](https://www.virustotal.com/gui/url/37318967b56cd3cc1678972ebf0c53dbd37868b67ba3f6891447d53d51767cd2)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.20366512.svg)](https://doi.org/10.5281/zenodo.20366512)
+[![ORCID](https://img.shields.io/badge/ORCID-0009--0003--6736--1900-A6CE39?logo=orcid&logoColor=white)](https://orcid.org/0009-0003-6736-1900)
 
 Security tests for MCP servers and A2A agents that tell a control that held from a test that
 never reached it.
@@ -307,17 +309,26 @@ independent review of the harness as a whole, and this project still does not ha
 
 ## Research
 
-Seven public preprints and notes deposited on Zenodo (not represented as peer-reviewed publications) and three NIST submissions underpin the methodology. Every DOI below was re-verified on 2026-08-02 by content negotiation against `doi.org` — title and authorship confirmed:
+Fifteen public preprints, working papers, and reports are deposited on Zenodo, plus the harness release record itself. None is represented as peer-reviewed. Concept DOIs below always resolve to the latest version; named versions are on each Zenodo record. DOIs, titles, and authorship last checked against the Zenodo and DataCite records on 2026-12-07.
 
-| Publication | DOI |
+| Publication | Concept DOI |
 |---|---|
-| **Constitutional Self-Governance for Autonomous AI Agents** — 12 governance mechanisms, 85 days production data, 48 agents | [10.5281/zenodo.19162103](https://doi.org/10.5281/zenodo.19162103) |
-| **Detecting Normalization of Deviance in Multi-Agent Systems** — First empirical demonstration that automated harnesses detect behavioral drift | [10.5281/zenodo.19195515](https://doi.org/10.5281/zenodo.19195515) |
-| **Decision Load Index (DLI): A Quantitative Framework for Agent Autonomy Risk** — Measuring cognitive burden of AI agent oversight | [10.5281/zenodo.18207847](https://doi.org/10.5281/zenodo.18207847) |
-| **Beyond Identity Governance: A Protocol-Level Security Testing Framework for Multi-Agent Systems** | [10.5281/zenodo.19343033](https://doi.org/10.5281/zenodo.19343033) |
-| **Community-Driven Security for AI Agents: Evolution of an Adversarial Test Corpus** | [10.5281/zenodo.19343107](https://doi.org/10.5281/zenodo.19343107) |
-| **Claim-Level Negative Testing for Agent-Governance Evidence** — Receipt-claim decomposition; the RCL-001..011 receipt-verification module in this harness | [10.5281/zenodo.21418701](https://doi.org/10.5281/zenodo.21418701) |
-| **Signing Is Not Authorization: Claim-Level Negative Vectors for Agent-Payment Receipts** — payment-authority application of the receipt-claim decomposition; RCL-001..011 under adversarial payment receipts | [10.5281/zenodo.21535452](https://doi.org/10.5281/zenodo.21535452) |
+| **Decision Load Index: A Conceptual Framework for Measuring Cognitive Burden in Knowledge Work** | [10.5281/zenodo.18207847](https://doi.org/10.5281/zenodo.18207847) |
+| **Constitutional Self-Governance for Autonomous AI Agents: A Framework Observed in 85 Days of Production** | [10.5281/zenodo.19162103](https://doi.org/10.5281/zenodo.19162103) |
+| **Detecting Normalization of Deviance in Multi-Agent Systems** | [10.5281/zenodo.19195515](https://doi.org/10.5281/zenodo.19195515) |
+| **Beyond Identity Governance: A Protocol-Level Security Testing Framework for Multi-Agent AI Systems** | [10.5281/zenodo.19343033](https://doi.org/10.5281/zenodo.19343033) |
+| **Community-Driven Security for AI Agents: Evolution of an Adversarial Testing Framework** | [10.5281/zenodo.19343107](https://doi.org/10.5281/zenodo.19343107) |
+| **AI News Evidence Pack: Sentiment-Conditioned Tests of News-Driven Drift in 10 AI Movers (2024-2026)** | [10.5281/zenodo.19826560](https://doi.org/10.5281/zenodo.19826560) |
+| **Enterprise Agent Architecture: The Case for a Fifth Architecture Domain for the Agentic Enterprise** | [10.5281/zenodo.21105314](https://doi.org/10.5281/zenodo.21105314) |
+| **Present vs. Provable: A Conformance-Testing Methodology for the Authority Layer of Agentic Payments** | [10.5281/zenodo.21208547](https://doi.org/10.5281/zenodo.21208547) |
+| **Authorized but Refused: Six Months of Runtime Governance Telemetry from an Autonomous Enterprise** | [10.5281/zenodo.21263262](https://doi.org/10.5281/zenodo.21263262) |
+| **Authorized but Composed: Cross-Session Risk Composition as an Agent-Governance Control** | [10.5281/zenodo.21400261](https://doi.org/10.5281/zenodo.21400261) |
+| **Claim-Level Negative Testing for Agent-Governance Evidence** | [10.5281/zenodo.21418701](https://doi.org/10.5281/zenodo.21418701) |
+| **Signing Is Not Authorization: Claim-Level Negative Vectors for Agent-Payment Receipts** | [10.5281/zenodo.21535452](https://doi.org/10.5281/zenodo.21535452) |
+| **Selective Context Under a Claim-Scoped Evidence Contract: A Synthetic Runtime Characterization of Token-Bleed R5** | [10.5281/zenodo.22100919](https://doi.org/10.5281/zenodo.22100919) |
+| **From Approval to Execution: Assurance Boundaries in Three Agent Protocols** | [10.5281/zenodo.22847474](https://doi.org/10.5281/zenodo.22847474) |
+| **Deception Primitives at an MCP-Aware Enforcement Point: A Bounded Reference Design for Honeytoken, Decoy-Tool, and Breadcrumb Controls** | [10.5281/zenodo.22859851](https://doi.org/10.5281/zenodo.22859851) |
+| **Agent Security Harness** (this repository, software record) | [10.5281/zenodo.20366512](https://doi.org/10.5281/zenodo.20366512) |
 
 **On citation counts.** These records carry internal citation lineage across later work in this
 portfolio. An OpenAlex `cited_by` audit on 2026-08-02 found **30 citation edges and 0 qualifying
@@ -513,12 +524,27 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines, [SECURITY_POLICY.md](SECU
 
 ## Citation
 
-If you cite this work in research:
+If you use this software in research, cite the archived release. GitHub's "Cite this repository" button reads `CITATION.cff`.
 
-> Saleme, M. K. (2026). *Agent Security Harness* — multi-protocol agent security testing framework. ORCID: [0009-0003-6736-1900](https://orcid.org/0009-0003-6736-1900). https://github.com/msaleme/red-team-blue-team-agent-fabric
+> Saleme, M. K. (2026). *Agent Security Harness* (Version 4.32.0) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.20366512
 
-Related Zenodo preprints are listed in full under [Research](#research); that table is the single
-source of truth for DOIs in this repository. Do not cite a DOI for this work that does not appear there.
+BibTeX (concept DOI, always resolves to the latest version; use the version DOI on the Zenodo record to pin a release):
+
+```bibtex
+@software{saleme_agent_security_harness,
+  author  = {Saleme, Michael K.},
+  title   = {Agent Security Harness},
+  year    = {2026},
+  version = {4.32.0},
+  publisher = {Zenodo},
+  doi     = {10.5281/zenodo.20366512},
+  url     = {https://github.com/msaleme/red-team-blue-team-agent-fabric}
+}
+```
+
+To cite the methodology paper instead: Saleme, M. K. (2026). *Beyond Identity Governance: A Protocol-Level Security Testing Framework for Multi-Agent AI Systems*. Zenodo. https://doi.org/10.5281/zenodo.19343033
+
+Author: Michael K. Saleme, ORCID [0009-0003-6736-1900](https://orcid.org/0009-0003-6736-1900).
 
 ---
 
