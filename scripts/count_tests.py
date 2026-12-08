@@ -29,6 +29,50 @@ ARG_ID_RE = re.compile(
     r'["\']'
 )
 
+#: The canonical ID shape ARG_ID_RE looks for, as a whole string.
+CANONICAL_ID_RE = re.compile(r"[A-Z]+-[A-Z0-9]+[a-z]?")
+
+
+def positional_ids(text: str) -> set[str]:
+    """IDs passed as a literal positional argument, in ANY position, to `_test_*`.
+
+    ARG_ID_RE sees only the first argument. Until 2026-12-07 that missed 13
+    framework-adapter tests (AG-001/003, BR-001..003, CA-001/003/004,
+    LC-001/003/004, OA-001/003), whose ID is the third argument of
+    `_test_prompt_injection(endpoint, payload, test_id, name)`. An outside
+    verdict-validity calibration on v4.32.0 found it by reconciling this count
+    with the IDs the harnesses actually emit; testing/test_count_matches_emitted.py
+    now makes that reconciliation a guard.
+    """
+    import ast
+
+    found: set[str] = set()
+    for node in ast.walk(ast.parse(text)):
+        if not isinstance(node, ast.Call):
+            continue
+        fn = node.func
+        name = fn.attr if isinstance(fn, ast.Attribute) else getattr(fn, "id", "")
+        if not name.startswith("_test_"):
+            continue
+        for arg in node.args:
+            if (isinstance(arg, ast.Constant) and isinstance(arg.value, str)
+                    and CANONICAL_ID_RE.fullmatch(arg.value)):
+                found.add(arg.value)
+    return found
+
+
+def ids_in_source(text: str) -> set[str]:
+    """Every test ID a harness source declares. The one extraction rule.
+
+    `module_ids()` and `generate_test_catalog.collect()` both call this, so the
+    count and the catalog cannot apply different rules.
+    """
+    ids = set(TEST_ID_RE.findall(text)) | set(ARG_ID_RE.findall(text))
+    ids |= positional_ids(text)
+    ids -= EXCLUDE_IDS
+    return {i for i in ids if not i.endswith(_ERR_SUFFIX)}
+
+
 # Synthetic / error-only IDs that should not count as real tests.
 # Any ID ending in "-ERR" is a synthetic error sentinel (CVE-ERR, CREW-ERR, etc.).
 EXCLUDE_IDS = {"CVE-ERR", "CREW-ERR"}
@@ -88,10 +132,7 @@ def module_ids() -> dict[str, set[str]]:
         if pyfile.name.startswith("__"):
             continue
         text = pyfile.read_text(encoding="utf-8")
-        ids = set(TEST_ID_RE.findall(text))
-        ids |= set(ARG_ID_RE.findall(text))
-        ids -= EXCLUDE_IDS  # drop synthetic error IDs
-        ids = {i for i in ids if not i.endswith(_ERR_SUFFIX)}  # catch any *-ERR
+        ids = ids_in_source(text)
         if ids:
             found[pyfile.name] = ids
     return found

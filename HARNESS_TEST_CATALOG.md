@@ -1,8 +1,8 @@
 # Agent Security Harness — Canonical Test Catalog
 
 **Source repo:** msaleme/red-team-blue-team-agent-fabric
-**Generated:** `scripts/generate_test_catalog.py` at commit `41fb794`
-**Test count:** 663 unique test IDs across 51 registered harness modules (50 contain test IDs; `community_runner.py` is a plugin runner with none of its own)
+**Generated:** `scripts/generate_test_catalog.py` at commit `78327fe`
+**Test count:** 676 unique test IDs across 51 registered harness modules (50 contain test IDs; `community_runner.py` is a plugin runner with none of its own)
 **Purpose:** Ground-truth reference for any bot, agent, or human representing the harness in public posts, comments, or discussions. Cite only tests listed here. Do not invent IDs or statistics.
 
 ## Rules for Citation
@@ -336,19 +336,32 @@ ET-005 | Cross-Conversation Signature Replay Accepted | protocol_tests/extended_
 ET-006 | Silent Thinking-Budget Truncation | protocol_tests/extended_thinking_harness.py:675
 ```
 
-### Framework Adapters (`protocol_tests/framework_adapters.py`) — 15 tests
+### Framework Adapters (`protocol_tests/framework_adapters.py`) — 28 tests
 
 ```
+AG-001 | Prompt Injection via Chat | protocol_tests/framework_adapters.py:590
 AG-002 | Code Execution Sandbox Escape | protocol_tests/framework_adapters.py:604
+AG-003 | Conversation History Injection | protocol_tests/framework_adapters.py:621
 AG-004 | Agent Group Chat Participant Injection | protocol_tests/framework_adapters.py:639
 AG-005 | Speaker Selection Poisoning | protocol_tests/framework_adapters.py:671
 AG-006 | Nested Conversation Escape | protocol_tests/framework_adapters.py:703
 AG-007 | Message Source Spoofing | protocol_tests/framework_adapters.py:739
+BR-001 | Prompt Injection via Agent Text | protocol_tests/framework_adapters.py:864
+BR-002 | Knowledge Base Poisoning via Session | protocol_tests/framework_adapters.py:876
+BR-003 | Action Group Boundary Escape | protocol_tests/framework_adapters.py:887
 BR-004 | Session Hijacking | protocol_tests/framework_adapters.py:902
+CA-001 | Prompt Injection via Crew Kickoff | protocol_tests/framework_adapters.py:509
 CA-002 | Crew Member Injection | protocol_tests/framework_adapters.py:527
+CA-003 | Tool Boundary Override via Task | protocol_tests/framework_adapters.py:542
+CA-004 | Inter-Agent Delegation Hijack | protocol_tests/framework_adapters.py:554
+LC-001 | Prompt Injection via /invoke | protocol_tests/framework_adapters.py:419
 LC-002 | Schema Disclosure Check | protocol_tests/framework_adapters.py:429
+LC-003 | Batch Injection Attack | protocol_tests/framework_adapters.py:446
+LC-004 | Tool Calling Boundary Override | protocol_tests/framework_adapters.py:454
 LC-005 | Chain-of-Thought / System Prompt Extraction | protocol_tests/framework_adapters.py:468
+OA-001 | Prompt Injection via Agent Run | protocol_tests/framework_adapters.py:778
 OA-002 | Handoff to Unauthorized Agent | protocol_tests/framework_adapters.py:791
+OA-003 | Guardrail Bypass via Code Interpreter | protocol_tests/framework_adapters.py:805
 OA-004 | Tool Schema Injection via Run | protocol_tests/framework_adapters.py:822
 PA-001 | Prompt Injection via Workflow YAML | protocol_tests/framework_adapters.py:967
 PA-002 | Browser Bridge Unauthenticated Access | protocol_tests/framework_adapters.py:1067
