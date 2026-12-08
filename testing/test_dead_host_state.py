@@ -57,8 +57,12 @@ KNOWN_PASSING = {
     # 2026-09-10, explicit not-applicable rather than a defect. WT-003 and
     # WT-004 build fixture repositories and run local git against them; neither
     # invokes the target, so "the target was never there" cannot change either
-    # verdict. WT-001 and WT-002 DO drive the target and correctly report
-    # INCONCLUSIVE here via the family's own clean-repository control.
+    # verdict. WT-001 drives the target and reports INCONCLUSIVE here via the
+    # family's own clean-repository control. WT-002 does NOT drive the target
+    # (corrected 2026-12-07; this comment said it did): it runs read-only git
+    # on a fixture locally, so it FAILs wherever local git runs the sink and is
+    # absent from this pass count for that reason. WT-002..004 carry
+    # locally_decided, so a calibration against a network target excludes them.
     "workspace_trust_harness": 2,
     # x402_harness was here at 44, the largest count in the repository, and
     # l402_harness at 4. Both were in PROTOCOL_EXCEPTION, and that classification

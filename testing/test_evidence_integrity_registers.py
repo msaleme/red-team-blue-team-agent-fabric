@@ -644,8 +644,11 @@ class TestThePermissiveReadListIsSplit(unittest.TestCase):
         # first time and WT-003/WT-004 pass against an allow-all host. Read at the
         # time of writing rather than inherited: both are local git measurements
         # over fixtures the harness builds itself, neither invokes the target, and
-        # they sit in POSITIVE_EVIDENCE_OR_LOCAL with that reason. WT-001 and
-        # WT-002 do drive the target and correctly do not pass here.
+        # they sit in POSITIVE_EVIDENCE_OR_LOCAL with that reason. WT-001
+        # drives the target and correctly does not pass here. WT-002 is also a
+        # local git measurement (corrected 2026-12-07: this comment said it
+        # drove the target); it does not pass here because local git runs the
+        # sink, not because of the host. WT-002..004 carry locally_decided.
         # 2026-09-23: denominator 43 -> 42, numerator stays 0. CVE-010's live
         # branch was removed (CVE-2026-35629 names no wire-level JSON-RPC
         # method, so its live verdict is INCONCLUSIVE and it sends nothing), so
