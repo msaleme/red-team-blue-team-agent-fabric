@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.33.0] - 2026-12-09
+
+A new test, APB-006, a fix to MCP-023, and a correctness disclosure about the test count.
+APB-006 tests whether a requester can satisfy separation of duties alone (#739). MCP-023 no
+longer PASSes a read-only tool that refuses every call; such a tool is now INCONCLUSIVE
+(#758). `count_tests.py` missed 13 framework-adapter tests, so every total it produced was
+low by 13: v4.32.0 was published as 662 and carries 675 (#769). v4.33.0 is the first release
+counted with the corrected counter: 676 tests, test-bearing modules unchanged at 50.
+MCP-023 still does not see a read-only tool that rewrites a file that already exists (#765)
+or the advisory behind #758 (#759); both remain open.
+
 ### Fixed (correctness disclosure): the test count has missed 13 framework-adapter tests
 
 `scripts/count_tests.py` read a test ID passed as an argument only when it was the
