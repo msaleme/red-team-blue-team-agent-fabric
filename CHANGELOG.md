@@ -26,6 +26,10 @@ outside the canary, network traffic and process execution are not observed.
   delete their own output. Earlier MCP-023 PASS results against such tools should be re-run.
 - Four fixture modes: `transient`, `rewrite_quiet`, `rewrite_errors` (must FAIL) and
   `reads_existing` (must PASS: reading the seeded file is not a write).
+- From review of the fix (Cursor Bugbot): the observer reads only regular files, never opening a
+  FIFO or following a link, so a server cannot hang it; a tool that deletes the canary is FAIL,
+  not INCONCLUSIVE; the self-check needs only mtime, since ctime never moves on Windows. Modes
+  `special_files` and `deletes_canary` (both must FAIL) hold the first two.
 - Thanks to dev.to user `kolmopdf` for #771, and to the Bluesky reader who raised #765.
 
 ## [4.33.0] - 2026-12-09

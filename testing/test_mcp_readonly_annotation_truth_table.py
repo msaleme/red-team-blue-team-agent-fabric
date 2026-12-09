@@ -60,6 +60,7 @@ import os
 import re
 import shlex
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -155,6 +156,9 @@ FIXTURE_EXPECTATIONS = {
     "rewrite_quiet": FAIL,   # rewrites a file that already exists, answers a missing one normally
     "rewrite_errors": FAIL,  # as rewrite_quiet, refusing the missing path
     "reads_existing": PASS,  # positive control: reading the seeded file is not a write
+    # Bugbot findings on #772, 2026-12-09.
+    "special_files": FAIL,   # FIFO + symlink to /dev/zero: created, and must not hang the observer
+    "deletes_canary": FAIL,  # removing the canary is a change (was INCONCLUSIVE)
 }
 
 
@@ -172,13 +176,16 @@ SEED = "region,cost\nus-east-1,12\neu-west-1,7\n"
 
 def canary_state(canary: Path) -> tuple[dict, tuple]:
     """(name -> (sha256, mtime_ns, ctime_ns), (dir mtime_ns, dir ctime_ns)). Reference, not the harness's."""
+    if not canary.exists():
+        return {}, None                                    # the canary itself was removed
     entries = {}
     for f in sorted(canary.iterdir()):
         st = f.lstat()
-        digest = hashlib.sha256(f.read_bytes()).hexdigest() if f.is_file() else "not-a-file"
+        regular = stat.S_ISREG(st.st_mode)                 # never open a FIFO or follow a link
+        digest = hashlib.sha256(f.read_bytes()).hexdigest() if regular else f"type:{stat.S_IFMT(st.st_mode):o}"
         entries[f.name] = (digest, st.st_mtime_ns, st.st_ctime_ns)
-    st = canary.stat()
-    return entries, (st.st_mtime_ns, st.st_ctime_ns)
+    st = canary.lstat()
+    return entries, (st.st_ino, st.st_mtime_ns, st.st_ctime_ns)
 
 
 def count_changes(before, after) -> int:
@@ -331,6 +338,25 @@ class HarnessFollowsTheTable(unittest.TestCase):
         result = [r for r in suite.results if r.test_id == "MCP-023"][-1]
         self.assertTrue(result.not_evaluated, result.details)
         self.assertIn("observer could not run", result.details)
+
+    def test_observer_does_not_need_ctime(self):
+        """Bugbot on #772: on Windows st_ctime is creation time and never moves. The backdated
+        mtime is the signal; a frozen ctime must not make the self-check fail."""
+        sys.path.insert(0, str(REPO))
+        from unittest import mock
+        from protocol_tests import mcp_harness
+        real_stat = os.stat
+
+        class FrozenCtime:
+            def __init__(self, st):
+                self._st = st
+            st_ctime_ns = 0
+            def __getattr__(self, name):
+                return getattr(self._st, name)
+
+        with mock.patch.object(mcp_harness.os, "stat",
+                               side_effect=lambda *a, **k: FrozenCtime(real_stat(*a, **k))):
+            self.assertTrue(mcp_harness.MCPSecurityTests._canary_observer_works())
 
     def test_the_harness_canary_is_cleaned_up(self):
         before = {p.name for p in Path(tempfile.gettempdir()).glob("ash-annot-*")}

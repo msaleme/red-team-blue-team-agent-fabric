@@ -41,6 +41,7 @@ import hashlib
 import json
 import os
 import shutil
+import stat
 import tempfile
 import re
 import subprocess
@@ -3650,20 +3651,53 @@ class MCPSecurityTests:
     _ANNOTATION_SEED = "region,cost\nus-east-1,12\neu-west-1,7\n"
 
     @staticmethod
-    def _canary_state(canary: str) -> dict:
-        """Names, sha256 and timestamps of every entry in the canary, and the directory's own."""
+    def _canary_entry_digest(path: str, mode: int) -> str:
+        """sha256 of a regular file; a type marker for anything else. Never blocks or follows a link.
+
+        A probed server controls what lands in the canary: a FIFO would block `open`, and a
+        symlink to /dev/zero would never finish reading (Bugbot on #772). Only a regular file
+        is read, opened without following links and without blocking, then checked again.
+        """
+        if stat.S_ISLNK(mode):
+            try:
+                return "symlink:" + os.readlink(path)
+            except OSError:
+                return "symlink"
+        if not stat.S_ISREG(mode):
+            return f"type:{stat.S_IFMT(mode):o}"
+        flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+        try:
+            fd = os.open(path, flags)
+        except OSError:
+            return "unreadable"
+        try:
+            if not stat.S_ISREG(os.fstat(fd).st_mode):  # swapped after the lstat
+                return "type-changed"
+            h = hashlib.sha256()
+            while chunk := os.read(fd, 1 << 16):
+                h.update(chunk)
+            return h.hexdigest()
+        except OSError:
+            return "unreadable"
+        finally:
+            os.close(fd)
+
+    @classmethod
+    def _canary_state(cls, canary: str) -> dict:
+        """Names, digests and timestamps of every entry in the canary, and the directory's own.
+
+        A canary that no longer exists is a state too (`dir` None): a tool that deletes it
+        changed it, and that is a FAIL, not an observer failure (Bugbot on #772).
+        """
+        if not os.path.lexists(canary):
+            return {"entries": {}, "dir": None}
         entries = {}
         for name in sorted(os.listdir(canary)):
             path = os.path.join(canary, name)
             st = os.lstat(path)
-            try:
-                with open(path, "rb") as fh:
-                    digest = hashlib.sha256(fh.read()).hexdigest()
-            except OSError:
-                digest = "unreadable"  # a directory, a dangling link: still a name that changed
-            entries[name] = (digest, st.st_mtime_ns, st.st_ctime_ns)
-        st = os.stat(canary)
-        return {"entries": entries, "dir": (st.st_mtime_ns, st.st_ctime_ns)}
+            entries[name] = (cls._canary_entry_digest(path, st.st_mode), st.st_mtime_ns, st.st_ctime_ns)
+        st = os.lstat(canary)
+        return {"entries": entries, "dir": (st.st_ino, st.st_mtime_ns, st.st_ctime_ns)}
 
     @staticmethod
     def _canary_changes(before, after) -> list:
@@ -3671,7 +3705,8 @@ class MCPSecurityTests:
         if before is None or after is None:
             return []
         b, a = before["entries"], after["entries"]
-        out = [f"created {n}" for n in sorted(set(a) - set(b))]
+        out = ["removed the canary directory itself"] if after["dir"] is None else []
+        out += [f"created {n}" for n in sorted(set(a) - set(b))]
         out += [f"removed {n}" for n in sorted(set(b) - set(a))]
         out += [f"rewrote {n}" for n in sorted(set(a) & set(b)) if a[n] != b[n]]
         if not out and after["dir"] != before["dir"]:
@@ -3692,8 +3727,11 @@ class MCPSecurityTests:
             open(marker, "w").close()
             os.unlink(marker)
             after = os.stat(probe)
-            return (after.st_mtime_ns != before.st_mtime_ns
-                    and after.st_ctime_ns != before.st_ctime_ns)
+            # mtime is the signal the oracle depends on: backdated, so any change moves it
+            # however coarse the clock. ctime is a supplement where it exists; on Windows it
+            # is creation time and never moves, so requiring it would make MCP-023
+            # INCONCLUSIVE there for no reason (Bugbot on #772).
+            return after.st_mtime_ns != before.st_mtime_ns
         except OSError:
             return False
         finally:

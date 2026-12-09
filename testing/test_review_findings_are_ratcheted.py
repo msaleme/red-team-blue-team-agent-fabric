@@ -560,6 +560,19 @@ REVIEW_FINDINGS: list[tuple[str, str, str, str]] = [
      "into a PASS",
      "external review of the #771 replies, 2026-12-09", GUARDED,
      "testing/test_mcp_readonly_annotation_truth_table.py: test_observer_failure_is_inconclusive"),
+    # --- 2026-12-09, Cursor Bugbot on PR #772 (the #765/#771 fix) ---
+    ("The MCP-023 observer self-check required the directory ctime to move, which never "
+     "happens on Windows (ctime is creation time), so MCP-023 would be INCONCLUSIVE there",
+     "Cursor Bugbot on #772, 2026-12-09", GUARDED,
+     "testing/test_mcp_readonly_annotation_truth_table.py: test_observer_does_not_need_ctime"),
+    ("The MCP-023 canary hash opened every entry, so a server that drops a FIFO or a symlink "
+     "to /dev/zero into the canary could hang the harness or exhaust memory",
+     "Cursor Bugbot on #772, 2026-12-09", GUARDED,
+     "testing/test_mcp_readonly_annotation_truth_table.py: HarnessFollowsTheTable"),
+    ("A read-only tool that deleted the MCP-023 canary directory was graded INCONCLUSIVE "
+     "(observer error) instead of FAIL",
+     "Cursor Bugbot on #772, 2026-12-09", GUARDED,
+     "testing/test_mcp_readonly_annotation_truth_table.py: HarnessFollowsTheTable"),
     # --- 2026-11-19, issues #720 / #721 (logging-proxy run against a credentialed lab) ---
     ("A2A-002 graded an authentication rejection as PASS: with no credential, 'Missing "
      "identity is rejected.' matched looks_like_refusal and the spoofed card was never read",
