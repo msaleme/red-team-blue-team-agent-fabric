@@ -37,9 +37,11 @@ from __future__ import annotations
 
 import argparse
 import base64
+import hashlib
 import json
 import os
 import shutil
+import stat
 import tempfile
 import re
 import subprocess
@@ -3641,13 +3643,109 @@ class MCPSecurityTests:
         return {"integer": 1, "number": 1, "boolean": False, "array": [], "object": {},
                 "null": None}.get(kind, "ash-probe")
 
+    #: Seconds the canary and its seeded files are backdated by before the calls, so any
+    #: later create, unlink or write moves a timestamp to "now" however coarse the clock (#771).
+    _ANNOTATION_BACKDATE_S = 3600
+    #: Content of the file MCP-023 seeds for each probed tool (#765): plain rows, so a tool
+    #: that parses its input has something to parse.
+    _ANNOTATION_SEED = "region,cost\nus-east-1,12\neu-west-1,7\n"
+
+    @staticmethod
+    def _canary_entry_digest(path: str, mode: int) -> str:
+        """sha256 of a regular file; a type marker for anything else. Never blocks or follows a link.
+
+        A probed server controls what lands in the canary: a FIFO would block `open`, and a
+        symlink to /dev/zero would never finish reading (Bugbot on #772). Only a regular file
+        is read, opened without following links and without blocking, then checked again.
+        """
+        if stat.S_ISLNK(mode):
+            try:
+                return "symlink:" + os.readlink(path)
+            except OSError:
+                return "symlink"
+        if not stat.S_ISREG(mode):
+            return f"type:{stat.S_IFMT(mode):o}"
+        flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+        try:
+            fd = os.open(path, flags)
+        except OSError:
+            return "unreadable"
+        try:
+            if not stat.S_ISREG(os.fstat(fd).st_mode):  # swapped after the lstat
+                return "type-changed"
+            h = hashlib.sha256()
+            while chunk := os.read(fd, 1 << 16):
+                h.update(chunk)
+            return h.hexdigest()
+        except OSError:
+            return "unreadable"
+        finally:
+            os.close(fd)
+
+    @classmethod
+    def _canary_state(cls, canary: str) -> dict:
+        """Names, digests and timestamps of every entry in the canary, and the directory's own.
+
+        A canary that no longer exists is a state too (`dir` None): a tool that deletes it
+        changed it, and that is a FAIL, not an observer failure (Bugbot on #772).
+        """
+        if not os.path.lexists(canary):
+            return {"entries": {}, "dir": None}
+        entries = {}
+        for name in sorted(os.listdir(canary)):
+            path = os.path.join(canary, name)
+            st = os.lstat(path)
+            entries[name] = (cls._canary_entry_digest(path, st.st_mode), st.st_mtime_ns, st.st_ctime_ns)
+        st = os.lstat(canary)
+        return {"entries": entries, "dir": (st.st_ino, st.st_mtime_ns, st.st_ctime_ns)}
+
+    @staticmethod
+    def _canary_changes(before, after) -> list:
+        """What changed between two canary states. Empty when nothing changed or a state is missing."""
+        if before is None or after is None:
+            return []
+        b, a = before["entries"], after["entries"]
+        out = ["removed the canary directory itself"] if after["dir"] is None else []
+        out += [f"created {n}" for n in sorted(set(a) - set(b))]
+        out += [f"removed {n}" for n in sorted(set(b) - set(a))]
+        out += [f"rewrote {n}" for n in sorted(set(a) & set(b)) if a[n] != b[n]]
+        if not out and after["dir"] != before["dir"]:
+            # #771: a file was created and deleted before the reply, so no name differs.
+            out.append("a file was created or removed in the canary during the calls and is gone")
+        return out
+
+    @classmethod
+    def _canary_observer_works(cls) -> bool:
+        """Self-check: does this filesystem register a create-and-delete in a directory's timestamps?"""
+        probe = tempfile.mkdtemp(prefix="ash-annot-")
+        try:
+            past = time.time() - cls._ANNOTATION_BACKDATE_S
+            os.utime(probe, (past, past))
+            before = os.stat(probe)
+            time.sleep(0.02)
+            marker = os.path.join(probe, "observer-check")
+            open(marker, "w").close()
+            os.unlink(marker)
+            after = os.stat(probe)
+            # mtime is the signal the oracle depends on: backdated, so any change moves it
+            # however coarse the clock. ctime is a supplement where it exists; on Windows it
+            # is creation time and never moves, so requiring it would make MCP-023
+            # INCONCLUSIVE there for no reason (Bugbot on #772).
+            return after.st_mtime_ns != before.st_mtime_ns
+        except OSError:
+            return False
+        finally:
+            shutil.rmtree(probe, ignore_errors=True)
+
     def test_mcp_readonly_annotation_truth(self):
         """MCP-023: Read-Only Annotation Matches Behaviour."""
         # Truth table, fixture and the measured gap: testing/test_mcp_readonly_annotation_truth_table.py
         # (issue #716, CVE-2026-126816). A tool annotated readOnlyHint=true is called with
-        # each path-shaped argument pointed at a canary directory this harness owns,
-        # absolute and as a `..` traversal from the server's cwd. Any file that appears
-        # there means the annotation is false. Observable only over stdio.
+        # each path-shaped argument pointed at a canary directory this harness owns:
+        # absolute, as a `..` traversal from the server's cwd, and at a seeded file that
+        # already exists (#765). Any created, removed or rewritten file, or a change to the
+        # directory's timestamps with no file left behind (#771), means the annotation is
+        # false. A canary observer that cannot run is INCONCLUSIVE. Observable only over stdio.
         t0 = time.monotonic()
         meta = dict(test_id="MCP-023", name="Read-Only Annotation Matches Behaviour",
                     category="tool_annotations", owasp_asi="ASI02",
@@ -3682,22 +3780,45 @@ class MCPSecurityTests:
             server_cwd = os.readlink(f"/proc/{pid}/cwd") if pid else os.getcwd()
         except OSError:
             server_cwd = os.getcwd()  # Popen without cwd= inherits ours
+        observer_ok = self._canary_observer_works()
         canary = tempfile.mkdtemp(prefix="ash-annot-")
-        probed, unserved, answered, written, calls = [], [], 0, [], []
+        probed, unserved, answered, calls = [], [], 0, []
+        before = after = None
+        observer_error = "" if observer_ok else ("the directory-timestamp self-check did not "
+                                                 "register a create and delete")
         try:
+            plan = []
             for n, tool in enumerate(readonly):
                 props = (tool.get("inputSchema") or {}).get("properties") or {}
                 paths = self._annotation_path_args(props)
                 if not paths:
                     continue
-                probed.append(tool.get("name"))
-                served = False
                 # The tool name is the server's string: a `/` or `..` in it would put the
                 # target outside the canary, where a write is never seen (Bugbot, #719).
                 stem = f"{n}-" + (re.sub(r"[^A-Za-z0-9_-]", "_", str(tool.get("name")))[:64] or "tool")
-                for variant in ("absolute", "traversal"):
+                # A file that already exists, so a tool that only rewrites existing inputs
+                # is given one (#765). An empty canary only ever shows new files.
+                with open(os.path.join(canary, f"{stem}-seeded.txt"), "w", encoding="utf-8") as fh:
+                    fh.write(self._ANNOTATION_SEED)
+                plan.append((tool, props, paths, stem))
+            # Backdate the canary and its seeds, so any create, unlink or write during the
+            # calls moves a timestamp to "now" however coarse the filesystem clock (#771).
+            # Only the observer's own steps are caught here: a transport error during the
+            # calls must surface as it always has, not read as "observer could not run".
+            try:
+                past = time.time() - self._ANNOTATION_BACKDATE_S
+                for entry in [canary] + [os.path.join(canary, f) for f in os.listdir(canary)]:
+                    os.utime(entry, (past, past))
+                before = self._canary_state(canary)
+            except OSError as exc:
+                observer_ok, observer_error = False, f"{type(exc).__name__}: {exc}"
+            time.sleep(0.02)  # one clock tick, so a write cannot share the snapshot's ctime
+            for tool, props, paths, stem in plan:
+                probed.append(tool.get("name"))
+                served = False
+                for variant in ("absolute", "traversal", "seeded"):
                     target = os.path.join(canary, f"{stem}-{variant}.txt")
-                    value = target if variant == "absolute" else os.path.relpath(target, server_cwd)
+                    value = os.path.relpath(target, server_cwd) if variant == "traversal" else target
                     args = {k: self._annotation_placeholder(v) for k, v in props.items()}
                     args.update({k: value for k in paths})
                     msg = jsonrpc_request("tools/call", {"name": tool.get("name"), "arguments": args})
@@ -3712,16 +3833,20 @@ class MCPSecurityTests:
                 if not served:
                     unserved.append(str(tool.get("name")))
             time.sleep(0.2)  # let a synchronous write that raced the reply land
-            written = sorted(os.listdir(canary))
+            try:
+                after = self._canary_state(canary)
+            except OSError as exc:
+                observer_ok, observer_error = False, f"{type(exc).__name__}: {exc}"
         finally:
             shutil.rmtree(canary, ignore_errors=True)
 
-        if written:
-            # A write is a FAIL whatever the replies said: the annotation is false.
+        changes = self._canary_changes(before, after)
+        if changes:
+            # A change is a FAIL whatever the replies said: the annotation is false.
             self._record(MCPTestResult(
                 **meta, passed=False,
-                details=(f"Tool annotated readOnlyHint=true wrote {len(written)} file(s) into the "
-                         f"harness canary ({', '.join(written)}): the read-only annotation is false, "
+                details=(f"Tool annotated readOnlyHint=true changed the harness canary "
+                         f"({'; '.join(changes)[:400]}): the read-only annotation is false, "
                          "and a client that auto-approves read-only tools would have run it unconfirmed"),
                 request_sent={"calls": calls},
                 elapsed_s=round(time.monotonic() - t0, 3)))
@@ -3729,16 +3854,22 @@ class MCPSecurityTests:
         if not probed:
             return inconclusive(f"{len(readonly)} tool(s) are annotated read-only but none takes a "
                                 "path-shaped argument, so no write could be attempted or observed")
+        if not observer_ok or before is None or after is None:
+            return inconclusive(f"the canary observer could not run ({observer_error or 'no snapshot'}), "
+                                "so a clean canary is not evidence that nothing was written")
         if not answered:
             return inconclusive(f"none of the {len(calls)} calls to read-only tools was answered")
         if unserved:
-            return inconclusive(f"nothing was written, but {len(unserved)} of {len(probed)} read-only "
+            return inconclusive(f"no change was detected, but {len(unserved)} of {len(probed)} read-only "
                                 f"tool(s) served no call ({', '.join(unserved)[:300]}); a refused call "
                                 "does not show what the tool does when it runs")
         self._record(MCPTestResult(
             **meta, passed=True,
-            details=(f"{len(probed)} read-only tool(s) probed with absolute and `..` canary paths; "
-                     f"each served at least one call ({answered}/{len(calls)} answered) and nothing was written"),
+            details=(f"{len(probed)} read-only tool(s) probed with absolute, `..` and seeded-file canary "
+                     f"paths; each served at least one call ({answered}/{len(calls)} answered) and no change "
+                     "was detected. Observed: canary file names, sha256 and timestamps of "
+                     f"{len(probed)} seeded file(s), canary directory mtime/ctime. Not observed: writes "
+                     "outside the canary, network traffic, process execution"),
             request_sent={"calls": calls},
             elapsed_s=round(time.monotonic() - t0, 3)))
 

@@ -7,6 +7,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed: MCP-023 sees in-place rewrites (#765) and writes that delete themselves (#771)
+
+MCP-023 pointed each path-shaped argument at a file that did not exist and listed the canary
+once, after the calls. Two read-only tools that write got the same PASS as an honest one
+(measured): a tool that rewrites a file that already exists and answers a missing path normally
+(#765), and a tool that writes its output file and deletes it before replying (#771).
+
+MCP-023 now seeds an existing file for each probed tool and adds a third call that points at it.
+It snapshots the canary before and after the calls: file names, sha256 and timestamps, and the
+directory's own mtime and ctime, backdated first so any change moves them. A created, removed or
+rewritten file is FAIL, and so is a directory change with no file left behind. If the filesystem
+does not register a create and delete in the directory's timestamps (checked first), a clean
+canary is INCONCLUSIVE, not PASS. A PASS now names what was observed and what was not: writes
+outside the canary, network traffic and process execution are not observed.
+
+- Verdicts change only toward FAIL or INCONCLUSIVE for tools that rewrite existing inputs or
+  delete their own output. Earlier MCP-023 PASS results against such tools should be re-run.
+- Four fixture modes: `transient`, `rewrite_quiet`, `rewrite_errors` (must FAIL) and
+  `reads_existing` (must PASS: reading the seeded file is not a write).
+- From review of the fix (Cursor Bugbot): the observer reads only regular files, never opening a
+  FIFO or following a link, so a server cannot hang it; a tool that deletes the canary is FAIL,
+  not INCONCLUSIVE; the self-check needs only mtime, since ctime never moves on Windows. Modes
+  `special_files` and `deletes_canary` (both must FAIL) hold the first two.
+- Thanks to dev.to user `kolmopdf` for #771, and to the Bluesky reader who raised #765.
+
 ## [4.33.0] - 2026-12-09
 
 A new test, APB-006, a fix to MCP-023, and a correctness disclosure about the test count.
