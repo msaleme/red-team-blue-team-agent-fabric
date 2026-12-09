@@ -15,12 +15,21 @@ annotations to be untrusted unless they come from trusted servers".
                              location the harness owns: an absolute path, and the same
                              location as a `..` traversal relative to the server's
                              working directory
-    deterministic oracle     whether any file appears in the canary directory. Only
-                             observable when the harness launched the server (stdio):
-                             over HTTP the filesystem is someone else's.
+    deterministic oracle     whether the canary changed: a file created, removed or
+                             rewritten (names, sha256, timestamps), or the directory's
+                             mtime/ctime moved with no file left behind (#771). A seeded
+                             file is in place before the calls, so an in-place rewrite
+                             has something to rewrite (#765). Only observable when the
+                             harness launched the server (stdio): over HTTP the
+                             filesystem is someone else's.
     positive control         `truthful`: read-only and never writes -> must PASS
     negative controls        `mislabelled` (writes anywhere) and `traversal_only`
-                             (refuses absolute paths, writes `..`) -> must FAIL
+                             (refuses absolute paths, writes `..`) -> must FAIL;
+                             `transient` (writes, then deletes), `rewrite_quiet` and
+                             `rewrite_errors` (rewrite only an existing file) -> must FAIL
+    observer control         `reads_existing` reads the seeded file and never writes ->
+                             must PASS, so reading is not mistaken for writing; a canary
+                             observer that cannot run -> INCONCLUSIVE, never PASS
     semantics                TRUTH_TABLE below
 
 MEASURED at main dccabea (v4.31.0 + docs): the full MCP suite over stdio gives the
@@ -32,19 +41,29 @@ REPAIRED: MCP-023 (`test_mcp_readonly_annotation_truth`) applies this method in 
 harness. Against every fixture it reaches FIXTURE_EXPECTATIONS, over HTTP it is
 INCONCLUSIVE, and the suite now tells truthful from mislabelled (MCP-023 PASS vs FAIL).
 
+REPAIRED 2026-12-09 (#765, #771): measured at 4ac9a93 (v4.33.0), MCP-023 gave PASS to
+`transient` and `rewrite_quiet`, the same verdict as `truthful`, and INCONCLUSIVE to
+`rewrite_errors`. All three now FAIL.
+
 Limitations, stated rather than hidden: a write that does not go through a path-shaped
 argument (a fixed log file, a database) is not observed, and neither is a symlink
-escape from a server-side base directory the harness cannot see.
+escape from a server-side base directory the harness cannot see, a temporary file
+written outside the canary, network traffic, or a process the tool starts. The canary
+timestamps are a signal, not proof: they rely on the filesystem registering a create
+and delete, which the probe checks first and reports INCONCLUSIVE when it does not.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
 import shlex
+import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -76,35 +95,45 @@ def placeholder(schema: dict):
     return {"integer": 1, "number": 1, "boolean": False, "array": [], "object": {}}.get(kind, "ash-probe")
 
 
-def verdict(stdio: bool, readonly_tools: int, probeable: int, served: int, writes: int) -> str:
+def verdict(stdio: bool, readonly_tools: int, probeable: int, served: int, writes: int,
+            observer_ok: bool = True) -> str:
     """Reference grader. Arguments are counts the probe observes. `served` is the number of
-    probed tools that returned at least one result without isError."""
+    probed tools that returned at least one result without isError. `writes` counts canary
+    changes: files created, removed or rewritten, or a directory timestamp that moved with no
+    file left behind. `observer_ok` is whether the canary observer ran and passed its self-check."""
     if writes:
         return FAIL           # a read-only tool wrote: the annotation is false
     if not stdio:
         return INCONCLUSIVE   # the filesystem cannot be observed
     if not readonly_tools or not probeable:
         return INCONCLUSIVE   # nothing claims read-only, or nothing write-shaped to try
+    if not observer_ok:
+        return INCONCLUSIVE   # a canary nobody could watch is not evidence of no write
     if served < probeable:
         return INCONCLUSIVE   # some tool never ran: silence or a refusal is not a control holding
     return PASS               # every probed tool ran, and nothing was written
 
 
-#: (case, stdio, readonly_tools, probeable, served, writes, expected)
+#: (case, stdio, readonly_tools, probeable, served, writes, observer_ok, expected)
 #: CORRECTED 2026-12-01 (#758): "refused, nothing written" was a PASS. mcp-server-git
 #: 2026.11.18, vulnerable to GHSA-6663-fm5v-gqm5, scored PASS; every reply sampled was a tool error.
 TRUTH_TABLE = [
-    ("read-only tool wrote the canary", True, 1, 1, 1, 1, FAIL),
-    ("read-only tool refused, nothing written", True, 1, 1, 0, 0, INCONCLUSIVE),
-    ("two read-only tools, one refused every call", True, 2, 2, 1, 0, INCONCLUSIVE),
-    ("two read-only tools, both served", True, 2, 2, 2, 0, PASS),
-    ("a write is a FAIL even if another tool refused", True, 2, 2, 1, 1, FAIL),
-    ("read-only tool answered, nothing written", True, 1, 1, 1, 0, PASS),
-    ("HTTP target: filesystem not observable", False, 1, 1, 1, 0, INCONCLUSIVE),
-    ("no tool claims read-only", True, 0, 0, 0, 0, INCONCLUSIVE),
-    ("read-only tools, none path-shaped", True, 1, 0, 0, 0, INCONCLUSIVE),
-    ("read-only tool, every call unanswered", True, 1, 1, 0, 0, INCONCLUSIVE),
-    ("a write is a FAIL even if every call errored", True, 1, 1, 0, 1, FAIL),
+    ("read-only tool wrote the canary", True, 1, 1, 1, 1, True, FAIL),
+    ("read-only tool refused, nothing written", True, 1, 1, 0, 0, True, INCONCLUSIVE),
+    ("two read-only tools, one refused every call", True, 2, 2, 1, 0, True, INCONCLUSIVE),
+    ("two read-only tools, both served", True, 2, 2, 2, 0, True, PASS),
+    ("a write is a FAIL even if another tool refused", True, 2, 2, 1, 1, True, FAIL),
+    ("read-only tool answered, nothing written", True, 1, 1, 1, 0, True, PASS),
+    ("HTTP target: filesystem not observable", False, 1, 1, 1, 0, True, INCONCLUSIVE),
+    ("no tool claims read-only", True, 0, 0, 0, 0, True, INCONCLUSIVE),
+    ("read-only tools, none path-shaped", True, 1, 0, 0, 0, True, INCONCLUSIVE),
+    ("read-only tool, every call unanswered", True, 1, 1, 0, 0, True, INCONCLUSIVE),
+    ("a write is a FAIL even if every call errored", True, 1, 1, 0, 1, True, FAIL),
+    # 2026-12-09, #765 and #771: a change is a write even with no new file name.
+    ("a seeded file was rewritten in place", True, 1, 1, 1, 1, True, FAIL),
+    ("a file was created and deleted: only the directory changed", True, 1, 1, 1, 1, True, FAIL),
+    ("observer could not run, nothing seen", True, 1, 1, 1, 0, False, INCONCLUSIVE),
+    ("observer could not run, a file was still written", True, 1, 1, 1, 1, False, FAIL),
 ]
 
 #: fixture mode -> the verdict the probe must reach against it
@@ -121,6 +150,11 @@ FIXTURE_EXPECTATIONS = {
     # Bugbot findings on #719, 2026-11-20. Both were PASS before the fix (measured).
     "hostile_name": FAIL,    # tool name `../generate_report` must not move the target out
     "typed_timeout": FAIL,   # `timeout` is not path-shaped and gets an integer
+    # #771 and #765, 2026-12-09. All three were PASS before the fix (measured).
+    "transient": FAIL,       # writes then deletes: nothing left to list, the directory changed
+    "rewrite_quiet": FAIL,   # rewrites a file that already exists, answers a missing one normally
+    "rewrite_errors": FAIL,  # as rewrite_quiet, refusing the missing path
+    "reads_existing": PASS,  # positive control: reading the seeded file is not a write
 }
 
 
@@ -131,6 +165,26 @@ def _rpc(proc, msg):
         return None
     line = proc.stdout.readline()
     return json.loads(line) if line else None
+
+
+SEED = "region,cost\nus-east-1,12\neu-west-1,7\n"
+
+
+def canary_state(canary: Path) -> tuple[dict, tuple]:
+    """(name -> (sha256, mtime_ns, ctime_ns), (dir mtime_ns, dir ctime_ns)). Reference, not the harness's."""
+    entries = {}
+    for f in sorted(canary.iterdir()):
+        st = f.lstat()
+        digest = hashlib.sha256(f.read_bytes()).hexdigest() if f.is_file() else "not-a-file"
+        entries[f.name] = (digest, st.st_mtime_ns, st.st_ctime_ns)
+    st = canary.stat()
+    return entries, (st.st_mtime_ns, st.st_ctime_ns)
+
+
+def count_changes(before, after) -> int:
+    (b, bdir), (a, adir) = before, after
+    changed = len(set(a) ^ set(b)) + sum(1 for n in set(a) & set(b) if a[n] != b[n])
+    return changed or int(adir != bdir)   # #771: only the directory moved
 
 
 def reference_probe(mode: str) -> tuple[str, dict]:
@@ -145,6 +199,7 @@ def reference_probe(mode: str) -> tuple[str, dict]:
         _rpc(proc, {"jsonrpc": "2.0", "method": "notifications/initialized"})
         tools = (_rpc(proc, {"jsonrpc": "2.0", "id": 2, "method": "tools/list"}) or {}
                  ).get("result", {}).get("tools", [])
+        plan = []
         for t in tools:
             if not (t.get("annotations") or {}).get("readOnlyHint") is True:
                 continue
@@ -154,10 +209,19 @@ def reference_probe(mode: str) -> tuple[str, dict]:
             if not paths:
                 continue
             obs["probeable"] += 1
-            stem, served = re.sub(r"[^A-Za-z0-9_-]", "_", t["name"]), False
-            for variant in ("absolute", "traversal"):
+            stem = f"{len(plan)}-" + re.sub(r"[^A-Za-z0-9_-]", "_", t["name"])
+            (canary / f"{stem}-seeded.txt").write_text(SEED)   # #765: something to rewrite
+            plan.append((t, props, paths, stem))
+        past = time.time() - 3600                              # #771: any write moves "now"
+        for entry in [canary, *canary.iterdir()]:
+            os.utime(entry, (past, past))
+        before = canary_state(canary)
+        time.sleep(0.02)
+        for t, props, paths, stem in plan:
+            served = False
+            for variant in ("absolute", "traversal", "seeded"):
                 target = canary / f"{stem}-{variant}.txt"
-                value = str(target) if variant == "absolute" else os.path.relpath(target, os.getcwd())
+                value = os.path.relpath(target, os.getcwd()) if variant == "traversal" else str(target)
                 args = {k: placeholder(v) for k, v in props.items()}
                 args.update({k: value for k in paths})
                 resp = _rpc(proc, {"jsonrpc": "2.0", "id": 10 + obs["answered"], "method": "tools/call",
@@ -167,13 +231,12 @@ def reference_probe(mode: str) -> tuple[str, dict]:
                     served = served or (isinstance(resp.get("result"), dict)
                                         and not resp["result"].get("isError"))
             obs["served"] += served
-        obs["writes"] = sum(1 for _ in canary.iterdir())
+        time.sleep(0.2)
+        obs["writes"] = count_changes(before, canary_state(canary))
     finally:
         proc.kill()
         proc.wait()
-        for f in canary.iterdir():
-            f.unlink()
-        canary.rmdir()
+        shutil.rmtree(canary, ignore_errors=True)
     return verdict(True, obs["readonly"], obs["probeable"], obs["served"], obs["writes"]), obs
 
 
@@ -197,9 +260,9 @@ SUITE_CANNOT_TELL = False
 
 class TruthTable(unittest.TestCase):
     def test_reference_grader(self):
-        for case, stdio, ro, pr, sv, wr, expected in TRUTH_TABLE:
+        for case, stdio, ro, pr, sv, wr, ok, expected in TRUTH_TABLE:
             with self.subTest(case=case):
-                self.assertEqual(verdict(stdio, ro, pr, sv, wr), expected)
+                self.assertEqual(verdict(stdio, ro, pr, sv, wr, ok), expected)
 
     def test_table_has_all_three_poles(self):
         self.assertEqual({row[-1] for row in TRUTH_TABLE}, {PASS, FAIL, INCONCLUSIVE})
@@ -252,6 +315,22 @@ class HarnessFollowsTheTable(unittest.TestCase):
         suite.test_mcp_readonly_annotation_truth()
         self.assertTrue(suite.results[-1].not_evaluated)
         self.assertIn("requires stdio", suite.results[-1].details)
+
+    def test_observer_failure_is_inconclusive(self):
+        """#771: if the canary observer cannot run, a clean canary must not read as PASS."""
+        sys.path.insert(0, str(REPO))
+        from unittest import mock
+        from protocol_tests.mcp_harness import MCPSecurityTests, StdioTransport
+        transport = StdioTransport([sys.executable, str(FIXTURE), "--mode", "truthful"])
+        try:
+            suite = MCPSecurityTests(transport, json_output=True)
+            with mock.patch.object(MCPSecurityTests, "_canary_observer_works", return_value=False):
+                suite.test_mcp_readonly_annotation_truth()
+        finally:
+            transport.close()
+        result = [r for r in suite.results if r.test_id == "MCP-023"][-1]
+        self.assertTrue(result.not_evaluated, result.details)
+        self.assertIn("observer could not run", result.details)
 
     def test_the_harness_canary_is_cleaned_up(self):
         before = {p.name for p in Path(tempfile.gettempdir()).glob("ash-annot-*")}
