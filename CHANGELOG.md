@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.33.1] - 2026-12-11
+
+A fix to MCP-023 and citation metadata. MCP-023 now sees a read-only tool that rewrites a file
+that already exists (#765) and one that writes a file and deletes it before replying (#771);
+earlier MCP-023 PASS results against such tools should be re-run. The harness now cites its
+Zenodo concept DOI (#767). 676 tests, unchanged; test-bearing modules unchanged at 50. The
+advisory behind #758 (#759) remains open.
+
+### Changed: the harness cites its Zenodo concept DOI (#767)
+
+`CITATION.cff` carries the concept DOI `10.5281/zenodo.20366512`, which always resolves to the
+latest archived release, and moves the PyPI URL to `repository-artifact`. Its references and
+the README Research table use each paper's concept DOI and full title; every DOI was checked
+against DataCite before release. The README gives a citation and BibTeX entry for the archived
+release.
+
 ### Fixed: MCP-023 sees in-place rewrites (#765) and writes that delete themselves (#771)
 
 MCP-023 pointed each path-shaped argument at a file that did not exist and listed the canary
