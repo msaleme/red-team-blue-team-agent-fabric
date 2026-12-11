@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.33.2] - 2026-12-11
+
+Two verdict corrections and a coverage correction. Live DCA-007 graded a target with no
+revocation in force as FAIL and could not PASS (#752); AP2-013's reference verifier let any
+rejection receipt reopen a used open mandate (#753); and eleven OWASP playbook controls were
+marked validated without tests that exercise the full control (#757). Past live DCA-007 FAILs
+should be re-run, and the earlier validated OWASP rows should not be cited. 676 tests,
+unchanged; test-bearing modules unchanged at 50.
+
 ### Fixed: AP2-013's reference verifier accepted any rejection receipt (#753)
 
 `AP2Verifier.verify_payment` skipped its double-spend check whenever `rejection_receipt` was
