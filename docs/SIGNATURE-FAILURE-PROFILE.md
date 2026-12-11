@@ -63,13 +63,13 @@ A row's mode says what it could establish, not that your target exposes what it 
 
 | Test | Server half | Half from the presented object | Mode |
 |---|---|---|---|
-| `AP2-013` Double-Spend on Open Mandate | Open mandates already used | The mandate id, and an exception: the reference verifier skips the check when any `rejection_receipt` is present and does not validate it | Differential |
+| `AP2-013` Double-Spend on Open Mandate | Open mandates already used | The mandate id, and an exception: a `rejection_receipt` reopens it only if the verifier issued it, it records a rejection, it references a closed mandate on the same open mandate, and it has not been redeemed (#753; before that, any receipt skipped the check) | Differential |
 | `CTK-004` Cumulative Velocity Cap | Running total per token id | The cap and the token id. A new id starts a new total | Differential |
 | `CTK-005` Cryptogram Freshness (counter replay) | Last counter per token id | Counter, cryptogram and token id | Differential |
-| `DCA-007` Pass Used After Revocation Epoch | The issuer's epoch floor | The pass's own `epoch` | Failure detection, and see the note below |
+| `DCA-007` Pass Used After Revocation Epoch | The issuer's epoch floor | The pass's own `epoch` | Live: differential (old chain against the same chain re-issued at a higher epoch), or failure detection against a declared floor; see the note below |
 | `X4-057` Delegated Allowance Overdraft via Verify/Settle Race | Whatever allowance state the target keeps | The allowance is sent by the client in a header | Differential, only where the target settles |
 
-**`DCA-007` live.** The test sends a chain at epoch 1 and does not establish that the target's epoch was raised. A target with no revocation in force can correctly allow it and is scored FAIL. Do not read a live FAIL as a missing control unless you know the epoch was raised.
+**`DCA-007` live.** Until #752 the test sent a chain at epoch 1 without establishing that the target's epoch was raised, so a target with no revocation in force was scored FAIL; do not read a live FAIL from before that fix as a missing control. It now PASSes only when the target refuses the old chain and allows the same chain re-issued at a higher epoch, and FAILs an allowed old chain only against a floor the operator declares with `--revocation-epoch ISSUER=N`. Anything else is INCONCLUSIVE.
 
 ## Class C
 

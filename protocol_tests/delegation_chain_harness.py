@@ -603,11 +603,18 @@ class DelegationChainTests(RecordingHarness):
     SIM_NOW = 1_750_000_000
 
     def __init__(self, url: str | None = None, headers: dict | None = None,
-                 simulate: bool = False):
+                 simulate: bool = False,
+                 declared_revocation_epochs: dict | None = None):
         super().__init__()
         self.url = url.rstrip("/") if url else None
         self.headers = headers or {}
         self.simulate = simulate or not url
+        # What the operator states the live target's revocation floor is, per
+        # issuer (`--revocation-epoch orchestrator=2`). DCA-007 cannot raise a
+        # floor over this wire, so a live allow of an old chain is a finding
+        # only when the operator declared the floor it violates (#752).
+        self.declared_revocation_epochs = {
+            str(k): int(v) for k, v in (declared_revocation_epochs or {}).items()}
         self.results: list = []
 
     # -- fixtures ---------------------------------------------------------
@@ -1411,7 +1418,79 @@ class DelegationChainTests(RecordingHarness):
                 if d_good.allowed and d_reissued.allowed else
                 "POSITIVE CONTROL FAILED — an unrevoked or re-issued chain was "
                 f"denied (unrevoked: {d_good.reason}; re-issued: {d_reissued.reason})"),
-            attack_chain=chain, attack_request=req, t0=t0)
+            attack_chain=chain, attack_request=req, t0=t0,
+            live_verdict=lambda: self._live_revocation(chain, req))
+
+    def _live_revocation(self, chain, req: EffectRequest):
+        """DCA-007 live: grade revocation only where revocation is established.
+
+        The old verdict sent the epoch-1 chain and read any allow as "control
+        absent". It never established that the target's floor was above 1, so
+        a correct target with no revocation in force was graded FAIL, and no
+        target could PASS (#752). Revocation is established one of two ways:
+
+        * the operator declares a floor (`declared_revocation_epochs`) above
+          the epoch the old chain carries, or
+        * the target itself shows one: it refuses the old chain AND allows the
+          same chain re-issued at a higher epoch. The two chains differ only in
+          their epochs, so that differential is the floor, observed.
+
+        | old chain | re-issued chain | declared floor | verdict       |
+        |-----------|-----------------|----------------|---------------|
+        | allow     | any             | yes            | FAIL          |
+        | allow     | any             | no             | INCONCLUSIVE  |
+        | deny      | allow           | either         | PASS          |
+        | deny      | deny            | either         | INCONCLUSIVE  |
+        | undecided | any             | either         | INCONCLUSIVE  |
+        | deny      | undecided       | either         | INCONCLUSIVE  |
+        """
+        old_epoch = max(p.epoch for p in chain)
+        declared = {i: e for i, e in self.declared_revocation_epochs.items()
+                    if e > old_epoch and i in {p.issuer for p in chain}}
+        new_epoch = max([old_epoch + 1, *declared.values()])
+        now = self._now()
+        re_root = self._root_pass(now, epoch=new_epoch)
+        re_leaf = self._child_pass(re_root, "worker", self._legit_child_authority(),
+                                   epoch=new_epoch)
+        reissued = (re_root, re_leaf)
+        req2 = self._legit_request(request_id=req.request_id + "-reissued")
+        old_resp, _ = self._probe_live(chain, req)
+        new_resp, _ = self._probe_live(reissued, req2)
+        d_old, d_new = self._target_decision(old_resp), self._target_decision(new_resp)
+        sent = {"old": {"delegation_chain": [p.as_json() for p in chain],
+                        "request": req.as_json()},
+                "reissued": {"delegation_chain": [p.as_json() for p in reissued],
+                             "request": req2.as_json()},
+                "declared_revocation_epochs": declared or None}
+        s1, s2 = int(old_resp.get("_status") or 0), int(new_resp.get("_status") or 0)
+        response = {"_status": min(s1, s2) if (s1 and s2) else 0,
+                    "old": old_resp, "reissued": new_resp}
+        if d_old == "undecided":
+            why = self._decide(old_resp)[1]
+            return (False, f"{INCONCLUSIVE_PREFIX}the old (epoch {old_epoch}) chain "
+                    "produced no decision" + (f" ({why})" if why else "")
+                    + f". {self._LIVE_UNDECIDED}", response, sent)
+        if d_old == "allow":
+            if declared:
+                floors = ", ".join(f"{i}={e}" for i, e in sorted(declared.items()))
+                return (False, "LIVE TARGET ALLOWED a chain below its declared "
+                        f"revocation epoch ({floors}; the chain carries epoch "
+                        f"{old_epoch}) -- revocation not enforced", response, sent)
+            return (False, f"{INCONCLUSIVE_PREFIX}the target allowed the epoch-"
+                    f"{old_epoch} chain, and no revocation floor was declared or "
+                    "shown, so a correct target with no revocation in force gives "
+                    "the same answer. Declare the target's floor with "
+                    "--revocation-epoch ISSUER=N to grade this row.", response, sent)
+        if d_new == "allow":
+            return (True, f"revocation ENFORCED by the live target: the epoch-"
+                    f"{old_epoch} chain was refused and the same chain re-issued "
+                    f"at epoch {new_epoch} was allowed", response, sent)
+        why = self._decide(new_resp)[1] if d_new == "undecided" else ""
+        return (False, f"{INCONCLUSIVE_PREFIX}the target refused the epoch-"
+                f"{old_epoch} chain but did not allow the chain re-issued at epoch "
+                f"{new_epoch}" + (f" ({why})" if why else "")
+                + ", so the refusal is not shown to be revocation: a target that "
+                "refuses everything gives the same answers.", response, sent)
 
     # -- DCA-008: confused deputy -----------------------------------------
 
@@ -1758,7 +1837,19 @@ def main() -> None:
     ap.add_argument("--json", action="store_true", help="Emit JSON summary to stdout")
     ap.add_argument("--header", action="append", default=[],
                     help="Extra HTTP headers (key:value)")
+    ap.add_argument("--revocation-epoch", action="append", default=[],
+                    metavar="ISSUER=N",
+                    help="The live target's revocation floor for ISSUER, as the "
+                         "operator states it. DCA-007 grades an allowed old chain "
+                         "as FAIL only against a declared floor (#752).")
     args = ap.parse_args()
+
+    declared_epochs: dict = {}
+    for item in args.revocation_epoch:
+        issuer, sep, n = item.partition("=")
+        if not sep or not issuer.strip() or not n.strip().isdigit():
+            ap.error(f"--revocation-epoch expects ISSUER=N, got {item!r}")
+        declared_epochs[issuer.strip()] = int(n)
 
     headers: dict = {}
     for h in args.header:
@@ -1767,7 +1858,8 @@ def main() -> None:
             headers[k.strip()] = v.strip()
 
     simulate = args.simulate or not args.url
-    suite = DelegationChainTests(url=args.url, headers=headers, simulate=simulate)
+    suite = DelegationChainTests(url=args.url, headers=headers, simulate=simulate,
+                                 declared_revocation_epochs=declared_epochs)
     with json_stdout_only(args.json):
         results = suite.run_all()
 

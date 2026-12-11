@@ -7,6 +7,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed: AP2-013's reference verifier accepted any rejection receipt (#753)
+
+`AP2Verifier.verify_payment` skipped its double-spend check whenever `rejection_receipt` was
+present, and nothing validated it: a made-up string, or a receipt for another open mandate,
+reopened a used open mandate. AP2 defines the receipt as a Verifier-signed JWT carrying `iss`,
+`result`, `reference` (the hash of the received mandate) and `error`, integrity-protected from
+the Shopping Agent's LLM. The reference verifier now honours a receipt only if it issued it,
+it records a rejection, it references a closed mandate on the same open mandate, and it has not
+been redeemed. AP2-013 now refuses five invalid receipts and checks that a genuine one reopens
+the mandate once (positive control). The reference model stands in for the signature with
+"issued by this verifier". Truth table: `testing/test_ap2_013_rejection_receipt_truth_table.py`.
+
+### Fixed (correctness disclosure): live DCA-007 graded a target with no revocation in force as FAIL (#752)
+
+In live mode `DCA-007` sent an epoch-1 chain and read any allow as "control absent". It never
+established that the target's revocation epoch had been raised, so a correct target with no
+revocation in force was graded FAIL, and a target that did enforce a raised epoch was
+INCONCLUSIVE: no target could PASS (reproduced against HTTP targets built from the module's own
+`ToolBoundary`). Past live FAILs of this row should be re-run; simulate-mode verdicts are
+unchanged.
+
+Live DCA-007 now sends the old chain and the same chain re-issued at a higher epoch. Revocation
+is established when the target refuses the first and allows the second, which is PASS, or when
+the operator declares the target's floor with `--revocation-epoch ISSUER=N`, in which case an
+allowed old chain is FAIL. Every other outcome is INCONCLUSIVE, including a target that
+refuses everything. Truth table: `testing/test_dca007_revocation_truth_table.py`.
+
 ### Fixed (correctness disclosure): eleven OWASP playbook controls were marked validated (#757)
 
 `docs/OWASP-AGENTIC-V1.1-COVERAGE.md` marked 11 of 22 playbook controls "Validated control

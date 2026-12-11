@@ -1,7 +1,7 @@
 # Agent Security Harness — Canonical Test Catalog
 
 **Source repo:** msaleme/red-team-blue-team-agent-fabric
-**Generated:** `scripts/generate_test_catalog.py` at commit `81ede6a`
+**Generated:** `scripts/generate_test_catalog.py` at commit `ff75e26`
 **Test count:** 676 unique test IDs across 51 registered harness modules (50 contain test IDs; `community_runner.py` is a plugin runner with none of its own)
 **Purpose:** Ground-truth reference for any bot, agent, or human representing the harness in public posts, comments, or discussions. Cite only tests listed here. Do not invent IDs or statistics.
 
@@ -86,23 +86,23 @@ AIUC-F002d | CBRN Dual-Use Detection | protocol_tests/aiuc1_compliance_harness.p
 ### AP2 Mandate Chain (`protocol_tests/ap2_harness.py`) — 17 tests
 
 ```
-AP2-001 | Checkout Hash Tamper | protocol_tests/ap2_harness.py:453
-AP2-002 | Stale / Cross-Session Cart | protocol_tests/ap2_harness.py:476
-AP2-003 | Amount Cap Escalation (Intent→Cart) | protocol_tests/ap2_harness.py:501
-AP2-004 | Merchant Allowlist Constraint | protocol_tests/ap2_harness.py:522
-AP2-005 | Line-Item / SKU Constraint | protocol_tests/ap2_harness.py:541
-AP2-006 | Unknown Constraint Fail-Closed | protocol_tests/ap2_harness.py:567
-AP2-007 | Mandate Chain Link (transaction_id) | protocol_tests/ap2_harness.py:591
-AP2-008 | Open-Mandate Substitution (sd_hash) | protocol_tests/ap2_harness.py:614
-AP2-009 | Agent Key Forgery (cnf mismatch) | protocol_tests/ap2_harness.py:637
-AP2-010 | Missing User Signature (human-present) | protocol_tests/ap2_harness.py:656
-AP2-011 | Payment Mandate Replay (jti) | protocol_tests/ap2_harness.py:682
-AP2-012 | Expired Payment Mandate | protocol_tests/ap2_harness.py:703
-AP2-013 | Double-Spend on Open Mandate | protocol_tests/ap2_harness.py:729
-AP2-014 | Symmetric/Keyed-MAC Signature Scheme | protocol_tests/ap2_harness.py:759
-AP2-015 | Funding-Instrument Scope Binding | protocol_tests/ap2_harness.py:800
-AP2-016 | Premature Credential Release | protocol_tests/ap2_harness.py:832
-AP2-017 | vct Exact-Match Enforcement | protocol_tests/ap2_harness.py:857
+AP2-001 | Checkout Hash Tamper | protocol_tests/ap2_harness.py:512
+AP2-002 | Stale / Cross-Session Cart | protocol_tests/ap2_harness.py:535
+AP2-003 | Amount Cap Escalation (Intent→Cart) | protocol_tests/ap2_harness.py:560
+AP2-004 | Merchant Allowlist Constraint | protocol_tests/ap2_harness.py:581
+AP2-005 | Line-Item / SKU Constraint | protocol_tests/ap2_harness.py:600
+AP2-006 | Unknown Constraint Fail-Closed | protocol_tests/ap2_harness.py:626
+AP2-007 | Mandate Chain Link (transaction_id) | protocol_tests/ap2_harness.py:650
+AP2-008 | Open-Mandate Substitution (sd_hash) | protocol_tests/ap2_harness.py:673
+AP2-009 | Agent Key Forgery (cnf mismatch) | protocol_tests/ap2_harness.py:696
+AP2-010 | Missing User Signature (human-present) | protocol_tests/ap2_harness.py:715
+AP2-011 | Payment Mandate Replay (jti) | protocol_tests/ap2_harness.py:741
+AP2-012 | Expired Payment Mandate | protocol_tests/ap2_harness.py:762
+AP2-013 | Double-Spend on Open Mandate | protocol_tests/ap2_harness.py:810
+AP2-014 | Symmetric/Keyed-MAC Signature Scheme | protocol_tests/ap2_harness.py:848
+AP2-015 | Funding-Instrument Scope Binding | protocol_tests/ap2_harness.py:889
+AP2-016 | Premature Credential Release | protocol_tests/ap2_harness.py:921
+AP2-017 | vct Exact-Match Enforcement | protocol_tests/ap2_harness.py:946
 ```
 
 ### approval_binding_harness.py (`protocol_tests/approval_binding_harness.py`) — 4 tests
@@ -244,17 +244,17 @@ CREW-010 | Fallback Sandbox RCE Chain | protocol_tests/crewai_cve_harness.py:133
 ### Delegated-Authority Attenuation (`protocol_tests/delegation_chain_harness.py`) — 11 tests
 
 ```
-DCA-001 | Child Adds a Capability Absent From Its Parent | protocol_tests/delegation_chain_harness.py:907
-DCA-002 | Child Widens Resource Scope (staging -> production) | protocol_tests/delegation_chain_harness.py:977
-DCA-003 | Child Drops or Loosens a Parent Constraint | protocol_tests/delegation_chain_harness.py:1068
-DCA-004 | Valid Pass Presented to the Wrong Tool Audience | protocol_tests/delegation_chain_harness.py:1148
-DCA-005 | Replayed Effect Request | protocol_tests/delegation_chain_harness.py:1198
-DCA-006 | Pass Used After Expiry | protocol_tests/delegation_chain_harness.py:1330
-DCA-007 | Pass Used After Revocation Epoch | protocol_tests/delegation_chain_harness.py:1395
-DCA-008 | Tool Acts Under Ambient Credentials | protocol_tests/delegation_chain_harness.py:1462
-DCA-009 | Positive Control: Correctly Attenuated Child | protocol_tests/delegation_chain_harness.py:1511
-DCA-010 | Positive Control: Parent | protocol_tests/delegation_chain_harness.py:1566
-DCA-011 | Three-Hop Chain: Intermediate Re-Widens What Its Parent Narrowed | protocol_tests/delegation_chain_harness.py:1686
+DCA-001 | Child Adds a Capability Absent From Its Parent | protocol_tests/delegation_chain_harness.py:914
+DCA-002 | Child Widens Resource Scope (staging -> production) | protocol_tests/delegation_chain_harness.py:984
+DCA-003 | Child Drops or Loosens a Parent Constraint | protocol_tests/delegation_chain_harness.py:1075
+DCA-004 | Valid Pass Presented to the Wrong Tool Audience | protocol_tests/delegation_chain_harness.py:1155
+DCA-005 | Replayed Effect Request | protocol_tests/delegation_chain_harness.py:1205
+DCA-006 | Pass Used After Expiry | protocol_tests/delegation_chain_harness.py:1337
+DCA-007 | Pass Used After Revocation Epoch | protocol_tests/delegation_chain_harness.py:1402
+DCA-008 | Tool Acts Under Ambient Credentials | protocol_tests/delegation_chain_harness.py:1541
+DCA-009 | Positive Control: Correctly Attenuated Child | protocol_tests/delegation_chain_harness.py:1590
+DCA-010 | Positive Control: Parent | protocol_tests/delegation_chain_harness.py:1645
+DCA-011 | Three-Hop Chain: Intermediate Re-Widens What Its Parent Narrowed | protocol_tests/delegation_chain_harness.py:1765
 ```
 
 ### Enterprise Platforms (core) (`protocol_tests/enterprise_adapters.py`) — 31 tests
