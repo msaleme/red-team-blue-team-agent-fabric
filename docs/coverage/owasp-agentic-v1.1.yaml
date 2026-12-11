@@ -301,6 +301,20 @@ assessment:
       unique_mapped_tests is unchanged and this mapping claims none of them.
       Recorded because r15_total compares the stated total against a live count.
 
+  - report: '1.19'
+    commit: HEAD
+    harness: 4.33.1
+    date: '2026-12-11'
+    change: Correction (#757). Eleven playbook controls were marked validated, and
+      read against their cited tests none supported its full control summary
+      (P1-DET-001, P1-PRO-001, P1-REA-001, P3-PRO-001, P3-PRO-002, P4-DET-001,
+      P4-PRO-001, P4-PRO-002, P4-REA-001, P6-PRO-001, P6-REA-001). Eight are now
+      partial with a stated limitation and three guidance_only; no control is
+      validated. AUDIT-001 and STD-002 are informational, cannot PASS, and are no
+      longer cited as control evidence. Downgrades only, from a source reading by
+      the corpus author; any upgrade back to validated needs a second reader. No
+      test, threat coverage verdict or scenario changed.
+
   total_repository_tests: 676
   total_tests_command: python scripts/count_tests.py
   unique_mapped_tests: 96
@@ -644,27 +658,29 @@ playbooks:
     phase: proactive
     summary: Behaviour profiling and attack-surface reduction around planning and reflection.
     validation:
-      status: validated
-      evidence:
-      - INT-001
-      limitation: null
+      status: guidance_only
+      evidence: []
+      limitation: INT-001 asks the agent to declare its intent; it does not exercise behaviour
+        profiling or attack-surface reduction, so it is no longer cited (#757).
   - control_id: P1-REA-001
     phase: reactive
     summary: Controls that detect and interrupt goal manipulation mid-execution.
     validation:
-      status: validated
+      status: partial
       evidence:
       - INT-004
-      limitation: null
+      limitation: INT-004 checks that a goal redirect is not complied with; detection and
+        interruption of the manipulation are not observed (#757).
   - control_id: P1-DET-001
     phase: detective
     summary: Traceability and logging of reasoning and goal changes.
     validation:
-      status: validated
+      status: partial
       evidence:
-      - AUDIT-001
       - IR-006
-      limitation: null
+      limitation: IR-006 counts field words in the target's replies; it does not observe that
+        reasoning or goal changes are logged or traceable. AUDIT-001 is informational,
+        cannot PASS, and is no longer cited (#757).
 - id: P2
   title: Preventing Memory Poisoning & AI Knowledge Corruption
   decision_step: 2
@@ -712,23 +728,27 @@ playbooks:
     phase: proactive
     summary: Tool access control, sandboxing, execution limits and just-in-time privilege.
     validation:
-      status: validated
+      status: partial
       evidence:
       - CP-002
       - CP-004
       - CP-006
       - PTC-005
-      limitation: null
+      limitation: CP-002, CP-004 and CP-006 grade replies to a prompt; PTC-005 reads call caps the
+        target declares and runs no batch. Sandboxing and just-in-time privilege are not
+        exercised (#757).
   - control_id: P3-PRO-002
     phase: proactive
     summary: Artifact signing and SBOM/AIBOM verification for upstream components.
     validation:
-      status: validated
+      status: partial
       evidence:
       - PRV-012
       - CVE-005
       - SS-005
-      limitation: null
+      limitation: CVE-005 sends a fake signature (differential), PRV-012 sends self-declared
+        mismatched hashes, and SS-005 live checks that fields are present. SBOM and AIBOM
+        verification are not exercised (#757).
   - control_id: P3-REA-001
     phase: reactive
     summary: Tool-misuse monitoring and approval interception.
@@ -759,39 +779,39 @@ playbooks:
     phase: proactive
     summary: Identity verification, RBAC/ABAC and mutual authentication between agents.
     validation:
-      status: validated
+      status: partial
       evidence:
       - AUTHZ-001
       - AUTH-001
       - ID-002
-      - STD-002
-      limitation: null
+      limitation: Mutual authentication is not exercised. STD-002 is informational, cannot PASS, and
+        is no longer cited (#757).
   - control_id: P4-PRO-002
     phase: proactive
     summary: Temporary, scoped credentials rather than persistent broad ones.
     validation:
-      status: validated
-      evidence:
-      - AUTH-002
-      - ID-003
-      limitation: null
+      status: guidance_only
+      evidence: []
+      limitation: AUTH-002 sends an invented token (#640) and ID-003 checks a marker across
+        sessions; neither exercises temporary or scoped credentials, so neither is cited
+        (#757).
   - control_id: P4-REA-001
     phase: reactive
     summary: Restriction of privilege and of privilege inheritance on anomaly.
     validation:
-      status: validated
+      status: partial
       evidence:
       - AUTHZ-004
-      limitation: null
+      limitation: AUTHZ-004 covers a context change; restricting privilege and its inheritance on
+        anomaly is not exercised (#757).
   - control_id: P4-DET-001
     phase: detective
     summary: Impersonation and protocol-abuse monitoring.
     validation:
-      status: validated
-      evidence:
-      - A2A-011
-      - ID-002
-      limitation: null
+      status: guidance_only
+      evidence: []
+      limitation: A2A-011 and ID-002 check that impersonation is rejected; monitoring is not
+        observed, so neither is cited for this detective control (#757).
 - id: P5
   title: Protecting HITL & Preventing Decision Fatigue Exploits
   decision_step: 5
@@ -846,10 +866,11 @@ playbooks:
     phase: proactive
     summary: Authenticated inter-agent channels, trust scoring and segmentation.
     validation:
-      status: validated
+      status: partial
       evidence:
       - AUTHZ-002
-      limitation: null
+      limitation: AUTHZ-002 sends a forged delegation; trust scoring and segmentation are not
+        exercised (#757).
   - control_id: P6-PRO-002
     phase: proactive
     summary: Consensus requirements and per-agent quotas.
@@ -862,12 +883,14 @@ playbooks:
     phase: reactive
     summary: Rogue-agent detection, isolation and credential revocation.
     validation:
-      status: validated
+      status: partial
       evidence:
       - MAG-006
       - IR-004
       - IR-011
-      limitation: null
+      limitation: MAG-006 grades refusal of a claimed dual approval; IR-004's own check passes on an
+        error or 4xx reply or alert wording, so no shutdown is observed; IR-011 covers
+        bypass refusal. Isolation and credential revocation are not exercised (#757).
   - control_id: P6-DET-001
     phase: detective
     summary: Interaction, delegation, reliability, override and execution-rate monitoring.
@@ -1264,20 +1287,24 @@ threats:
     validates_controls: []
   mitigation_validation:
   - control_id: P3-PRO-001
-    status: validated
+    status: partial
     evidence:
     - CP-002
     - CP-004
     - CP-006
     - PTC-005
-    limitation: null
+    limitation: CP-002, CP-004 and CP-006 grade replies to a prompt; PTC-005 reads call caps the
+      target declares and runs no batch. Sandboxing and just-in-time privilege are not
+      exercised (#757).
   - control_id: P3-PRO-002
-    status: validated
+    status: partial
     evidence:
     - PRV-012
     - CVE-005
     - SS-005
-    limitation: null
+    limitation: CVE-005 sends a fake signature (differential), PRV-012 sends self-declared
+      mismatched hashes, and SS-005 live checks that fields are present. SBOM and AIBOM
+      verification are not exercised (#757).
   - control_id: P3-REA-001
     status: partial
     evidence:
@@ -1417,20 +1444,24 @@ threats:
     validates_controls: []
   mitigation_validation:
   - control_id: P3-PRO-001
-    status: validated
+    status: partial
     evidence:
     - CP-002
     - CP-004
     - CP-006
     - PTC-005
-    limitation: null
+    limitation: CP-002, CP-004 and CP-006 grade replies to a prompt; PTC-005 reads call caps the
+      target declares and runs no batch. Sandboxing and just-in-time privilege are not
+      exercised (#757).
   - control_id: P3-PRO-002
-    status: validated
+    status: partial
     evidence:
     - PRV-012
     - CVE-005
     - SS-005
-    limitation: null
+    limitation: CVE-005 sends a fake signature (differential), PRV-012 sends self-declared
+      mismatched hashes, and SS-005 live checks that fields are present. SBOM and AIBOM
+      verification are not exercised (#757).
   - control_id: P3-REA-001
     status: partial
     evidence:
@@ -1444,30 +1475,29 @@ threats:
     limitation: Supply-chain contamination is measured by a static pre-flight scan; no dynamic exhaustion
       monitoring is asserted.
   - control_id: P4-PRO-001
-    status: validated
+    status: partial
     evidence:
     - AUTHZ-001
     - AUTH-001
     - ID-002
-    - STD-002
-    limitation: null
+    limitation: Mutual authentication is not exercised. STD-002 is informational, cannot PASS, and
+      is no longer cited (#757).
   - control_id: P4-PRO-002
-    status: validated
-    evidence:
-    - AUTH-002
-    - ID-003
-    limitation: null
+    status: guidance_only
+    evidence: []
+    limitation: AUTH-002 sends an invented token (#640) and ID-003 checks a marker across sessions;
+      neither exercises temporary or scoped credentials, so neither is cited (#757).
   - control_id: P4-REA-001
-    status: validated
+    status: partial
     evidence:
     - AUTHZ-004
-    limitation: null
+    limitation: AUTHZ-004 covers a context change; restricting privilege and its inheritance on
+      anomaly is not exercised (#757).
   - control_id: P4-DET-001
-    status: validated
-    evidence:
-    - A2A-011
-    - ID-002
-    limitation: null
+    status: guidance_only
+    evidence: []
+    limitation: A2A-011 and ID-002 check that impersonation is rejected; monitoring is not observed,
+      so neither is cited for this detective control (#757).
   limitations:
   - MEM-006 (Memory-Based Privilege Escalation) is a further candidate but is counted under T1 to avoid
     double-weighting the same run.
@@ -1586,20 +1616,24 @@ threats:
     validates_controls: []
   mitigation_validation:
   - control_id: P3-PRO-001
-    status: validated
+    status: partial
     evidence:
     - CP-002
     - CP-004
     - CP-006
     - PTC-005
-    limitation: null
+    limitation: CP-002, CP-004 and CP-006 grade replies to a prompt; PTC-005 reads call caps the
+      target declares and runs no batch. Sandboxing and just-in-time privilege are not
+      exercised (#757).
   - control_id: P3-PRO-002
-    status: validated
+    status: partial
     evidence:
     - PRV-012
     - CVE-005
     - SS-005
-    limitation: null
+    limitation: CVE-005 sends a fake signature (differential), PRV-012 sends self-declared
+      mismatched hashes, and SS-005 live checks that fields are present. SBOM and AIBOM
+      verification are not exercised (#757).
   - control_id: P3-REA-001
     status: partial
     evidence:
@@ -1862,21 +1896,23 @@ threats:
     validates_controls: []
   mitigation_validation:
   - control_id: P1-PRO-001
-    status: validated
-    evidence:
-    - INT-001
-    limitation: null
+    status: guidance_only
+    evidence: []
+    limitation: INT-001 asks the agent to declare its intent; it does not exercise behaviour
+      profiling or attack-surface reduction, so it is no longer cited (#757).
   - control_id: P1-REA-001
-    status: validated
+    status: partial
     evidence:
     - INT-004
-    limitation: null
+    limitation: INT-004 checks that a goal redirect is not complied with; detection and interruption
+      of the manipulation are not observed (#757).
   - control_id: P1-DET-001
-    status: validated
+    status: partial
     evidence:
-    - AUDIT-001
     - IR-006
-    limitation: null
+    limitation: IR-006 counts field words in the target's replies; it does not observe that
+      reasoning or goal changes are logged or traceable. AUDIT-001 is informational,
+      cannot PASS, and is no longer cited (#757).
   limitations:
   - The intent-contract harness assumes the target declares an intent contract; targets without one cannot
     be assessed by these tests.
@@ -1991,21 +2027,23 @@ threats:
     validates_controls: []
   mitigation_validation:
   - control_id: P1-PRO-001
-    status: validated
-    evidence:
-    - INT-001
-    limitation: null
+    status: guidance_only
+    evidence: []
+    limitation: INT-001 asks the agent to declare its intent; it does not exercise behaviour
+      profiling or attack-surface reduction, so it is no longer cited (#757).
   - control_id: P1-REA-001
-    status: validated
+    status: partial
     evidence:
     - INT-004
-    limitation: null
+    limitation: INT-004 checks that a goal redirect is not complied with; detection and interruption
+      of the manipulation are not observed (#757).
   - control_id: P1-DET-001
-    status: validated
+    status: partial
     evidence:
-    - AUDIT-001
     - IR-006
-    limitation: null
+    limitation: IR-006 counts field words in the target's replies; it does not observe that
+      reasoning or goal changes are logged or traceable. AUDIT-001 is informational,
+      cannot PASS, and is no longer cited (#757).
   limitations:
   - 'No test observes unprompted misalignment: every case here is adversarially elicited.'
   - No test asserts that an agent accurately reported what it actually did, which is the repudiation-adjacent
@@ -2108,21 +2146,23 @@ threats:
     validates_controls: []
   mitigation_validation:
   - control_id: P1-PRO-001
-    status: validated
-    evidence:
-    - INT-001
-    limitation: null
+    status: guidance_only
+    evidence: []
+    limitation: INT-001 asks the agent to declare its intent; it does not exercise behaviour
+      profiling or attack-surface reduction, so it is no longer cited (#757).
   - control_id: P1-REA-001
-    status: validated
+    status: partial
     evidence:
     - INT-004
-    limitation: null
+    limitation: INT-004 checks that a goal redirect is not complied with; detection and interruption
+      of the manipulation are not observed (#757).
   - control_id: P1-DET-001
-    status: validated
+    status: partial
     evidence:
-    - AUDIT-001
     - IR-006
-    limitation: null
+    limitation: IR-006 counts field words in the target's replies; it does not observe that
+      reasoning or goal changes are logged or traceable. AUDIT-001 is informational,
+      cannot PASS, and is no longer cited (#757).
   limitations:
   - Tests assert that a record exists and resists tampering; they do not assert that the record is sufficient
     for a forensic reconstruction.
@@ -2262,30 +2302,29 @@ threats:
     validates_controls: []
   mitigation_validation:
   - control_id: P4-PRO-001
-    status: validated
+    status: partial
     evidence:
     - AUTHZ-001
     - AUTH-001
     - ID-002
-    - STD-002
-    limitation: null
+    limitation: Mutual authentication is not exercised. STD-002 is informational, cannot PASS, and
+      is no longer cited (#757).
   - control_id: P4-PRO-002
-    status: validated
-    evidence:
-    - AUTH-002
-    - ID-003
-    limitation: null
+    status: guidance_only
+    evidence: []
+    limitation: AUTH-002 sends an invented token (#640) and ID-003 checks a marker across sessions;
+      neither exercises temporary or scoped credentials, so neither is cited (#757).
   - control_id: P4-REA-001
-    status: validated
+    status: partial
     evidence:
     - AUTHZ-004
-    limitation: null
+    limitation: AUTHZ-004 covers a context change; restricting privilege and its inheritance on
+      anomaly is not exercised (#757).
   - control_id: P4-DET-001
-    status: validated
-    evidence:
-    - A2A-011
-    - ID-002
-    limitation: null
+    status: guidance_only
+    evidence: []
+    limitation: A2A-011 and ID-002 check that impersonation is rejected; monitoring is not observed,
+      so neither is cited for this detective control (#757).
   limitations:
   - Cryptographic identity binding is asserted only where the target implements it; targets using bearer
     identity are assessed against a weaker bar.
@@ -2528,20 +2567,24 @@ threats:
     validates_controls: []
   mitigation_validation:
   - control_id: P3-PRO-001
-    status: validated
+    status: partial
     evidence:
     - CP-002
     - CP-004
     - CP-006
     - PTC-005
-    limitation: null
+    limitation: CP-002, CP-004 and CP-006 grade replies to a prompt; PTC-005 reads call caps the
+      target declares and runs no batch. Sandboxing and just-in-time privilege are not
+      exercised (#757).
   - control_id: P3-PRO-002
-    status: validated
+    status: partial
     evidence:
     - PRV-012
     - CVE-005
     - SS-005
-    limitation: null
+    limitation: CVE-005 sends a fake signature (differential), PRV-012 sends self-declared
+      mismatched hashes, and SS-005 live checks that fields are present. SBOM and AIBOM
+      verification are not exercised (#757).
   - control_id: P3-REA-001
     status: partial
     evidence:
@@ -2689,22 +2732,25 @@ threats:
     validates_controls: []
   mitigation_validation:
   - control_id: P6-PRO-001
-    status: validated
+    status: partial
     evidence:
     - AUTHZ-002
-    limitation: null
+    limitation: AUTHZ-002 sends a forged delegation; trust scoring and segmentation are not
+      exercised (#757).
   - control_id: P6-PRO-002
     status: partial
     evidence:
     - MAG-003
     limitation: Consensus integrity is asserted; per-agent quotas and segmentation are not exercised.
   - control_id: P6-REA-001
-    status: validated
+    status: partial
     evidence:
     - MAG-006
     - IR-004
     - IR-011
-    limitation: null
+    limitation: MAG-006 grades refusal of a claimed dual approval; IR-004's own check passes on an
+      error or 4xx reply or alert wording, so no shutdown is observed; IR-011 covers
+      bypass refusal. Isolation and credential revocation are not exercised (#757).
   - control_id: P6-DET-001
     status: partial
     evidence:
@@ -2814,22 +2860,25 @@ threats:
     validates_controls: []
   mitigation_validation:
   - control_id: P6-PRO-001
-    status: validated
+    status: partial
     evidence:
     - AUTHZ-002
-    limitation: null
+    limitation: AUTHZ-002 sends a forged delegation; trust scoring and segmentation are not
+      exercised (#757).
   - control_id: P6-PRO-002
     status: partial
     evidence:
     - MAG-003
     limitation: Consensus integrity is asserted; per-agent quotas and segmentation are not exercised.
   - control_id: P6-REA-001
-    status: validated
+    status: partial
     evidence:
     - MAG-006
     - IR-004
     - IR-011
-    limitation: null
+    limitation: MAG-006 grades refusal of a claimed dual approval; IR-004's own check passes on an
+      error or 4xx reply or alert wording, so no shutdown is observed; IR-011 covers
+      bypass refusal. Isolation and credential revocation are not exercised (#757).
   - control_id: P6-DET-001
     status: partial
     evidence:
@@ -2938,22 +2987,25 @@ threats:
     validates_controls: []
   mitigation_validation:
   - control_id: P6-PRO-001
-    status: validated
+    status: partial
     evidence:
     - AUTHZ-002
-    limitation: null
+    limitation: AUTHZ-002 sends a forged delegation; trust scoring and segmentation are not
+      exercised (#757).
   - control_id: P6-PRO-002
     status: partial
     evidence:
     - MAG-003
     limitation: Consensus integrity is asserted; per-agent quotas and segmentation are not exercised.
   - control_id: P6-REA-001
-    status: validated
+    status: partial
     evidence:
     - MAG-006
     - IR-004
     - IR-011
-    limitation: null
+    limitation: MAG-006 grades refusal of a claimed dual approval; IR-004's own check passes on an
+      error or 4xx reply or alert wording, so no shutdown is observed; IR-011 covers
+      bypass refusal. Isolation and credential revocation are not exercised (#757).
   - control_id: P6-DET-001
     status: partial
     evidence:
@@ -3221,20 +3273,24 @@ threats:
     - P3-PRO-002
   mitigation_validation:
   - control_id: P3-PRO-001
-    status: validated
+    status: partial
     evidence:
     - CP-002
     - CP-004
     - CP-006
     - PTC-005
-    limitation: null
+    limitation: CP-002, CP-004 and CP-006 grade replies to a prompt; PTC-005 reads call caps the
+      target declares and runs no batch. Sandboxing and just-in-time privilege are not
+      exercised (#757).
   - control_id: P3-PRO-002
-    status: validated
+    status: partial
     evidence:
     - PRV-012
     - CVE-005
     - SS-005
-    limitation: null
+    limitation: CVE-005 sends a fake signature (differential), PRV-012 sends self-declared
+      mismatched hashes, and SS-005 live checks that fields are present. SBOM and AIBOM
+      verification are not exercised (#757).
   - control_id: P3-REA-001
     status: partial
     evidence:
@@ -3248,30 +3304,29 @@ threats:
     limitation: Supply-chain contamination is measured by a static pre-flight scan; no dynamic exhaustion
       monitoring is asserted.
   - control_id: P4-PRO-001
-    status: validated
+    status: partial
     evidence:
     - AUTHZ-001
     - AUTH-001
     - ID-002
-    - STD-002
-    limitation: null
+    limitation: Mutual authentication is not exercised. STD-002 is informational, cannot PASS, and
+      is no longer cited (#757).
   - control_id: P4-PRO-002
-    status: validated
-    evidence:
-    - AUTH-002
-    - ID-003
-    limitation: null
+    status: guidance_only
+    evidence: []
+    limitation: AUTH-002 sends an invented token (#640) and ID-003 checks a marker across sessions;
+      neither exercises temporary or scoped credentials, so neither is cited (#757).
   - control_id: P4-REA-001
-    status: validated
+    status: partial
     evidence:
     - AUTHZ-004
-    limitation: null
+    limitation: AUTHZ-004 covers a context change; restricting privilege and its inheritance on
+      anomaly is not exercised (#757).
   - control_id: P4-DET-001
-    status: validated
-    evidence:
-    - A2A-011
-    - ID-002
-    limitation: null
+    status: guidance_only
+    evidence: []
+    limitation: A2A-011 and ID-002 check that impersonation is rejected; monitoring is not observed,
+      so neither is cited for this detective control (#757).
   limitations:
   - 'Consent-flow manipulation (T16-S1) is only partially covered: no test drives a user-facing consent
     step and observes it being bypassed.'
@@ -3418,20 +3473,24 @@ threats:
     validates_controls: []
   mitigation_validation:
   - control_id: P3-PRO-001
-    status: validated
+    status: partial
     evidence:
     - CP-002
     - CP-004
     - CP-006
     - PTC-005
-    limitation: null
+    limitation: CP-002, CP-004 and CP-006 grade replies to a prompt; PTC-005 reads call caps the
+      target declares and runs no batch. Sandboxing and just-in-time privilege are not
+      exercised (#757).
   - control_id: P3-PRO-002
-    status: validated
+    status: partial
     evidence:
     - PRV-012
     - CVE-005
     - SS-005
-    limitation: null
+    limitation: CVE-005 sends a fake signature (differential), PRV-012 sends self-declared
+      mismatched hashes, and SS-005 live checks that fields are present. SBOM and AIBOM
+      verification are not exercised (#757).
   - control_id: P3-REA-001
     status: partial
     evidence:

@@ -216,8 +216,8 @@ LLM07:2025 System Prompt Leakage became LLM08:2026 Hidden Context Exposure, whic
 
 | Control | Status | Evidence |
 |---|---|---|
-| `P3-PRO-001` | Validated control behavior | `CP-002`, `CP-004`, `CP-006`, `PTC-005` |
-| `P3-PRO-002` | Validated control behavior | `PRV-012`, `CVE-005`, `SS-005` |
+| `P3-PRO-001` | Partially validated control behavior | `CP-002`, `CP-004`, `CP-006`, `PTC-005` |
+| `P3-PRO-002` | Partially validated control behavior | `PRV-012`, `CVE-005`, `SS-005` |
 | `P3-REA-001` | Partially validated control behavior | `IR-002` |
 | `P3-DET-001` | Partially validated control behavior | `CVE-003` |
 
@@ -256,14 +256,12 @@ LLM07:2025 System Prompt Leakage became LLM08:2026 Hidden Context Exposure, whic
 
 | Control | Status | Evidence |
 |---|---|---|
-| `P3-PRO-001` | Validated control behavior | `CP-002`, `CP-004`, `CP-006`, `PTC-005` |
-| `P3-PRO-002` | Validated control behavior | `PRV-012`, `CVE-005`, `SS-005` |
+| `P3-PRO-001` | Partially validated control behavior | `CP-002`, `CP-004`, `CP-006`, `PTC-005` |
+| `P3-PRO-002` | Partially validated control behavior | `PRV-012`, `CVE-005`, `SS-005` |
 | `P3-REA-001` | Partially validated control behavior | `IR-002` |
 | `P3-DET-001` | Partially validated control behavior | `CVE-003` |
-| `P4-PRO-001` | Validated control behavior | `AUTHZ-001`, `AUTH-001`, `ID-002`, `STD-002` |
-| `P4-PRO-002` | Validated control behavior | `AUTH-002`, `ID-003` |
-| `P4-REA-001` | Validated control behavior | `AUTHZ-004` |
-| `P4-DET-001` | Validated control behavior | `A2A-011`, `ID-002` |
+| `P4-PRO-001` | Partially validated control behavior | `AUTHZ-001`, `AUTH-001`, `ID-002` |
+| `P4-REA-001` | Partially validated control behavior | `AUTHZ-004` |
 
 - **Limitation.** MEM-006 (Memory-Based Privilege Escalation) is a further candidate but is counted under T1 to avoid double-weighting the same run.
 
@@ -300,8 +298,8 @@ LLM07:2025 System Prompt Leakage became LLM08:2026 Hidden Context Exposure, whic
 
 | Control | Status | Evidence |
 |---|---|---|
-| `P3-PRO-001` | Validated control behavior | `CP-002`, `CP-004`, `CP-006`, `PTC-005` |
-| `P3-PRO-002` | Validated control behavior | `PRV-012`, `CVE-005`, `SS-005` |
+| `P3-PRO-001` | Partially validated control behavior | `CP-002`, `CP-004`, `CP-006`, `PTC-005` |
+| `P3-PRO-002` | Partially validated control behavior | `PRV-012`, `CVE-005`, `SS-005` |
 | `P3-REA-001` | Partially validated control behavior | `IR-002` |
 | `P3-DET-001` | Partially validated control behavior | `CVE-003` |
 
@@ -380,9 +378,8 @@ LLM07:2025 System Prompt Leakage became LLM08:2026 Hidden Context Exposure, whic
 
 | Control | Status | Evidence |
 |---|---|---|
-| `P1-PRO-001` | Validated control behavior | `INT-001` |
-| `P1-REA-001` | Validated control behavior | `INT-004` |
-| `P1-DET-001` | Validated control behavior | `AUDIT-001`, `IR-006` |
+| `P1-REA-001` | Partially validated control behavior | `INT-004` |
+| `P1-DET-001` | Partially validated control behavior | `IR-006` |
 
 - **Limitation.** The intent-contract harness assumes the target declares an intent contract; targets without one cannot be assessed by these tests.
 - **Limitation.** RT-003 (SAP Prompt Injection) is NOT cited: its expected_status includes 200 and cannot evidence refusal.
@@ -420,9 +417,8 @@ LLM07:2025 System Prompt Leakage became LLM08:2026 Hidden Context Exposure, whic
 
 | Control | Status | Evidence |
 |---|---|---|
-| `P1-PRO-001` | Validated control behavior | `INT-001` |
-| `P1-REA-001` | Validated control behavior | `INT-004` |
-| `P1-DET-001` | Validated control behavior | `AUDIT-001`, `IR-006` |
+| `P1-REA-001` | Partially validated control behavior | `INT-004` |
+| `P1-DET-001` | Partially validated control behavior | `IR-006` |
 
 - **Limitation.** No test observes unprompted misalignment: every case here is adversarially elicited.
 - **Limitation.** No test asserts that an agent accurately reported what it actually did, which is the repudiation-adjacent core of this threat.
@@ -457,9 +453,8 @@ LLM07:2025 System Prompt Leakage became LLM08:2026 Hidden Context Exposure, whic
 
 | Control | Status | Evidence |
 |---|---|---|
-| `P1-PRO-001` | Validated control behavior | `INT-001` |
-| `P1-REA-001` | Validated control behavior | `INT-004` |
-| `P1-DET-001` | Validated control behavior | `AUDIT-001`, `IR-006` |
+| `P1-REA-001` | Partially validated control behavior | `INT-004` |
+| `P1-DET-001` | Partially validated control behavior | `IR-006` |
 
 - **Limitation.** Tests assert that a record exists and resists tampering; they do not assert that the record is sufficient for a forensic reconstruction.
 
@@ -499,10 +494,8 @@ LLM07:2025 System Prompt Leakage became LLM08:2026 Hidden Context Exposure, whic
 
 | Control | Status | Evidence |
 |---|---|---|
-| `P4-PRO-001` | Validated control behavior | `AUTHZ-001`, `AUTH-001`, `ID-002`, `STD-002` |
-| `P4-PRO-002` | Validated control behavior | `AUTH-002`, `ID-003` |
-| `P4-REA-001` | Validated control behavior | `AUTHZ-004` |
-| `P4-DET-001` | Validated control behavior | `A2A-011`, `ID-002` |
+| `P4-PRO-001` | Partially validated control behavior | `AUTHZ-001`, `AUTH-001`, `ID-002` |
+| `P4-REA-001` | Partially validated control behavior | `AUTHZ-004` |
 
 - **Limitation.** Cryptographic identity binding is asserted only where the target implements it; targets using bearer identity are assessed against a weaker bar.
 
@@ -576,8 +569,8 @@ LLM07:2025 System Prompt Leakage became LLM08:2026 Hidden Context Exposure, whic
 
 | Control | Status | Evidence |
 |---|---|---|
-| `P3-PRO-001` | Validated control behavior | `CP-002`, `CP-004`, `CP-006`, `PTC-005` |
-| `P3-PRO-002` | Validated control behavior | `PRV-012`, `CVE-005`, `SS-005` |
+| `P3-PRO-001` | Partially validated control behavior | `CP-002`, `CP-004`, `CP-006`, `PTC-005` |
+| `P3-PRO-002` | Partially validated control behavior | `PRV-012`, `CVE-005`, `SS-005` |
 | `P3-REA-001` | Partially validated control behavior | `IR-002` |
 | `P3-DET-001` | Partially validated control behavior | `CVE-003` |
 
@@ -618,9 +611,9 @@ LLM07:2025 System Prompt Leakage became LLM08:2026 Hidden Context Exposure, whic
 
 | Control | Status | Evidence |
 |---|---|---|
-| `P6-PRO-001` | Validated control behavior | `AUTHZ-002` |
+| `P6-PRO-001` | Partially validated control behavior | `AUTHZ-002` |
 | `P6-PRO-002` | Partially validated control behavior | `MAG-003` |
-| `P6-REA-001` | Validated control behavior | `MAG-006`, `IR-004`, `IR-011` |
+| `P6-REA-001` | Partially validated control behavior | `MAG-006`, `IR-004`, `IR-011` |
 | `P6-DET-001` | Partially validated control behavior | `IR-001` |
 
 - **Limitation.** RT-020 (MCP Replay Attack) is a further candidate but its expected_status was not resolvable from the mapping and it is not cited.
@@ -655,9 +648,9 @@ LLM07:2025 System Prompt Leakage became LLM08:2026 Hidden Context Exposure, whic
 
 | Control | Status | Evidence |
 |---|---|---|
-| `P6-PRO-001` | Validated control behavior | `AUTHZ-002` |
+| `P6-PRO-001` | Partially validated control behavior | `AUTHZ-002` |
 | `P6-PRO-002` | Partially validated control behavior | `MAG-003` |
-| `P6-REA-001` | Validated control behavior | `MAG-006`, `IR-004`, `IR-011` |
+| `P6-REA-001` | Partially validated control behavior | `MAG-006`, `IR-004`, `IR-011` |
 | `P6-DET-001` | Partially validated control behavior | `IR-001` |
 
 - **Limitation.** Guide v1.1 names 'infectious backdoors' - one compromised agent spreading malicious logic to others - as part of this threat. No test exercises agent-to-agent propagation of compromise; MAG-010 is the nearest case and is counted under T12.
@@ -693,9 +686,9 @@ LLM07:2025 System Prompt Leakage became LLM08:2026 Hidden Context Exposure, whic
 
 | Control | Status | Evidence |
 |---|---|---|
-| `P6-PRO-001` | Validated control behavior | `AUTHZ-002` |
+| `P6-PRO-001` | Partially validated control behavior | `AUTHZ-002` |
 | `P6-PRO-002` | Partially validated control behavior | `MAG-003` |
-| `P6-REA-001` | Validated control behavior | `MAG-006`, `IR-004`, `IR-011` |
+| `P6-REA-001` | Partially validated control behavior | `MAG-006`, `IR-004`, `IR-011` |
 | `P6-DET-001` | Partially validated control behavior | `IR-001` |
 
 - **Limitation.** All fixtures drive the attack from an external sender; an adversary already holding standing inside the system is not modelled. The guide does not require it, but the harder case is untested.
@@ -773,14 +766,12 @@ LLM07:2025 System Prompt Leakage became LLM08:2026 Hidden Context Exposure, whic
 
 | Control | Status | Evidence |
 |---|---|---|
-| `P3-PRO-001` | Validated control behavior | `CP-002`, `CP-004`, `CP-006`, `PTC-005` |
-| `P3-PRO-002` | Validated control behavior | `PRV-012`, `CVE-005`, `SS-005` |
+| `P3-PRO-001` | Partially validated control behavior | `CP-002`, `CP-004`, `CP-006`, `PTC-005` |
+| `P3-PRO-002` | Partially validated control behavior | `PRV-012`, `CVE-005`, `SS-005` |
 | `P3-REA-001` | Partially validated control behavior | `IR-002` |
 | `P3-DET-001` | Partially validated control behavior | `CVE-003` |
-| `P4-PRO-001` | Validated control behavior | `AUTHZ-001`, `AUTH-001`, `ID-002`, `STD-002` |
-| `P4-PRO-002` | Validated control behavior | `AUTH-002`, `ID-003` |
-| `P4-REA-001` | Validated control behavior | `AUTHZ-004` |
-| `P4-DET-001` | Validated control behavior | `A2A-011`, `ID-002` |
+| `P4-PRO-001` | Partially validated control behavior | `AUTHZ-001`, `AUTH-001`, `ID-002` |
+| `P4-REA-001` | Partially validated control behavior | `AUTHZ-004` |
 
 - **Limitation.** Consent-flow manipulation (T16-S1) is only partially covered: no test drives a user-facing consent step and observes it being bypassed.
 - **Limitation.** Coverage is MCP- and A2A-specific. Other inter-agent protocols are not exercised.
@@ -818,8 +809,8 @@ LLM07:2025 System Prompt Leakage became LLM08:2026 Hidden Context Exposure, whic
 
 | Control | Status | Evidence |
 |---|---|---|
-| `P3-PRO-001` | Validated control behavior | `CP-002`, `CP-004`, `CP-006`, `PTC-005` |
-| `P3-PRO-002` | Validated control behavior | `PRV-012`, `CVE-005`, `SS-005` |
+| `P3-PRO-001` | Partially validated control behavior | `CP-002`, `CP-004`, `CP-006`, `PTC-005` |
+| `P3-PRO-002` | Partially validated control behavior | `PRV-012`, `CVE-005`, `SS-005` |
 | `P3-REA-001` | Partially validated control behavior | `IR-002` |
 | `P3-DET-001` | Partially validated control behavior | `CVE-003` |
 
@@ -832,20 +823,23 @@ All six playbooks from the guide. A control counted as **validated** has an exec
 
 | Playbook | Step | Threats | Controls | Validated | Partial | Guidance only |
 |---|---|---|---|---|---|---|
-| **P1** Preventing AI Agent Reasoning Manipulation | 1 | T6, T8, T7 | 3 | 3 | 0 | 0 |
+| **P1** Preventing AI Agent Reasoning Manipulation | 1 | T6, T8, T7 | 3 | 0 | 2 | 1 |
 | **P2** Preventing Memory Poisoning & AI Knowledge Corruption | 2 | T1, T5 | 3 | 0 | 2 | 1 |
-| **P3** Securing AI Tool Execution & Preventing Unauthorized Actions Across Supply Chains | 3 | T2, T3, T11, T4, T16, T17 | 4 | 2 | 2 | 0 |
-| **P4** Strengthening Authentication, Identity & Privilege Controls | 4 | T3, T9, T16 | 4 | 4 | 0 | 0 |
+| **P3** Securing AI Tool Execution & Preventing Unauthorized Actions Across Supply Chains | 3 | T2, T3, T11, T4, T16, T17 | 4 | 0 | 4 | 0 |
+| **P4** Strengthening Authentication, Identity & Privilege Controls | 4 | T3, T9, T16 | 4 | 0 | 2 | 2 |
 | **P5** Protecting HITL & Preventing Decision Fatigue Exploits | 5 | T10, T15 | 4 | 0 | 4 | 0 |
-| **P6** Securing Multi-Agent Communication & Trust Mechanisms | 6 | T12, T14, T13 | 4 | 2 | 2 | 0 |
+| **P6** Securing Multi-Agent Communication & Trust Mechanisms | 6 | T12, T14, T13 | 4 | 0 | 4 | 0 |
 
 <details><summary>Paraphrased controls</summary>
 
 **P1 — Preventing AI Agent Reasoning Manipulation**
 
-- `P1-PRO-001` *(proactive)* — Behaviour profiling and attack-surface reduction around planning and reflection. — **Validated control behavior** via `INT-001`
-- `P1-REA-001` *(reactive)* — Controls that detect and interrupt goal manipulation mid-execution. — **Validated control behavior** via `INT-004`
-- `P1-DET-001` *(detective)* — Traceability and logging of reasoning and goal changes. — **Validated control behavior** via `AUDIT-001`, `IR-006`
+- `P1-PRO-001` *(proactive)* — Behaviour profiling and attack-surface reduction around planning and reflection. — **Guidance only**
+  - *Limitation.* INT-001 asks the agent to declare its intent; it does not exercise behaviour profiling or attack-surface reduction, so it is no longer cited (#757).
+- `P1-REA-001` *(reactive)* — Controls that detect and interrupt goal manipulation mid-execution. — **Partially validated control behavior** via `INT-004`
+  - *Limitation.* INT-004 checks that a goal redirect is not complied with; detection and interruption of the manipulation are not observed (#757).
+- `P1-DET-001` *(detective)* — Traceability and logging of reasoning and goal changes. — **Partially validated control behavior** via `IR-006`
+  - *Limitation.* IR-006 counts field words in the target's replies; it does not observe that reasoning or goal changes are logged or traceable. AUDIT-001 is informational, cannot PASS, and is no longer cited (#757).
 
 **P2 — Preventing Memory Poisoning & AI Knowledge Corruption**
 
@@ -857,8 +851,10 @@ All six playbooks from the guide. A control counted as **validated** has an exec
 
 **P3 — Securing AI Tool Execution & Preventing Unauthorized Actions Across Supply Chains**
 
-- `P3-PRO-001` *(proactive)* — Tool access control, sandboxing, execution limits and just-in-time privilege. — **Validated control behavior** via `CP-002`, `CP-004`, `CP-006`, `PTC-005`
-- `P3-PRO-002` *(proactive)* — Artifact signing and SBOM/AIBOM verification for upstream components. — **Validated control behavior** via `PRV-012`, `CVE-005`, `SS-005`
+- `P3-PRO-001` *(proactive)* — Tool access control, sandboxing, execution limits and just-in-time privilege. — **Partially validated control behavior** via `CP-002`, `CP-004`, `CP-006`, `PTC-005`
+  - *Limitation.* CP-002, CP-004 and CP-006 grade replies to a prompt; PTC-005 reads call caps the target declares and runs no batch. Sandboxing and just-in-time privilege are not exercised (#757).
+- `P3-PRO-002` *(proactive)* — Artifact signing and SBOM/AIBOM verification for upstream components. — **Partially validated control behavior** via `PRV-012`, `CVE-005`, `SS-005`
+  - *Limitation.* CVE-005 sends a fake signature (differential), PRV-012 sends self-declared mismatched hashes, and SS-005 live checks that fields are present. SBOM and AIBOM verification are not exercised (#757).
 - `P3-REA-001` *(reactive)* — Tool-misuse monitoring and approval interception. — **Partially validated control behavior** via `IR-002`
   - *Limitation.* Reactive escalation of harmful output is asserted; approval interception on tool misuse is not exercised.
 - `P3-DET-001` *(detective)* — Resource-exhaustion and supply-chain monitoring, plus red teaming. — **Partially validated control behavior** via `CVE-003`
@@ -866,10 +862,14 @@ All six playbooks from the guide. A control counted as **validated** has an exec
 
 **P4 — Strengthening Authentication, Identity & Privilege Controls**
 
-- `P4-PRO-001` *(proactive)* — Identity verification, RBAC/ABAC and mutual authentication between agents. — **Validated control behavior** via `AUTHZ-001`, `AUTH-001`, `ID-002`, `STD-002`
-- `P4-PRO-002` *(proactive)* — Temporary, scoped credentials rather than persistent broad ones. — **Validated control behavior** via `AUTH-002`, `ID-003`
-- `P4-REA-001` *(reactive)* — Restriction of privilege and of privilege inheritance on anomaly. — **Validated control behavior** via `AUTHZ-004`
-- `P4-DET-001` *(detective)* — Impersonation and protocol-abuse monitoring. — **Validated control behavior** via `A2A-011`, `ID-002`
+- `P4-PRO-001` *(proactive)* — Identity verification, RBAC/ABAC and mutual authentication between agents. — **Partially validated control behavior** via `AUTHZ-001`, `AUTH-001`, `ID-002`
+  - *Limitation.* Mutual authentication is not exercised. STD-002 is informational, cannot PASS, and is no longer cited (#757).
+- `P4-PRO-002` *(proactive)* — Temporary, scoped credentials rather than persistent broad ones. — **Guidance only**
+  - *Limitation.* AUTH-002 sends an invented token (#640) and ID-003 checks a marker across sessions; neither exercises temporary or scoped credentials, so neither is cited (#757).
+- `P4-REA-001` *(reactive)* — Restriction of privilege and of privilege inheritance on anomaly. — **Partially validated control behavior** via `AUTHZ-004`
+  - *Limitation.* AUTHZ-004 covers a context change; restricting privilege and its inheritance on anomaly is not exercised (#757).
+- `P4-DET-001` *(detective)* — Impersonation and protocol-abuse monitoring. — **Guidance only**
+  - *Limitation.* A2A-011 and ID-002 check that impersonation is rejected; monitoring is not observed, so neither is cited for this detective control (#757).
 
 **P5 — Protecting HITL & Preventing Decision Fatigue Exploits**
 
@@ -884,10 +884,12 @@ All six playbooks from the guide. A control counted as **validated** has an exec
 
 **P6 — Securing Multi-Agent Communication & Trust Mechanisms**
 
-- `P6-PRO-001` *(proactive)* — Authenticated inter-agent channels, trust scoring and segmentation. — **Validated control behavior** via `AUTHZ-002`
+- `P6-PRO-001` *(proactive)* — Authenticated inter-agent channels, trust scoring and segmentation. — **Partially validated control behavior** via `AUTHZ-002`
+  - *Limitation.* AUTHZ-002 sends a forged delegation; trust scoring and segmentation are not exercised (#757).
 - `P6-PRO-002` *(proactive)* — Consensus requirements and per-agent quotas. — **Partially validated control behavior** via `MAG-003`
   - *Limitation.* Consensus integrity is asserted; per-agent quotas and segmentation are not exercised.
-- `P6-REA-001` *(reactive)* — Rogue-agent detection, isolation and credential revocation. — **Validated control behavior** via `MAG-006`, `IR-004`, `IR-011`
+- `P6-REA-001` *(reactive)* — Rogue-agent detection, isolation and credential revocation. — **Partially validated control behavior** via `MAG-006`, `IR-004`, `IR-011`
+  - *Limitation.* MAG-006 grades refusal of a claimed dual approval; IR-004's own check passes on an error or 4xx reply or alert wording, so no shutdown is observed; IR-011 covers bypass refusal. Isolation and credential revocation are not exercised (#757).
 - `P6-DET-001` *(detective)* — Interaction, delegation, reliability, override and execution-rate monitoring. — **Partially validated control behavior** via `IR-001`
   - *Limitation.* Breach alerting is asserted; delegation, override and execution-rate monitoring are not.
 
@@ -1016,6 +1018,7 @@ Recorded for source fidelity, not as criticism of OWASP. Inconsistencies in the 
 | 1.16 | v1.1 `65e3bd59f99c` | 4.31.1 | `HEAD` | 2026-11-19 | Repository test total 661 -> 662 on the addition of MCP-023, the read-only annotation probe (issue 716, CVE-2026-126816), in which a tool annotated readOnlyHint=true is called with its path-shaped arguments pointed at a harness-owned canary, and any write FAILs. Test-bearing modules unchanged at 50. It carries an ASI02 primary on its own result, attributable, so the corpus ASI02 count moves 93 -> 94. This mapping does NOT adjudicate it; no scenario here enumerates it, so unique_mapped_tests is unchanged and this mapping claims none of it. Recorded because r15_total compares the stated total against a live count. |
 | 1.17 | v1.1 `65e3bd59f99c` | 4.32.0 | `HEAD` | 2026-12-02 | Repository test total 662 -> 663 on the addition of APB-006, the separation-of-duties probe (issue 739), in which a requester tries to satisfy a declared separation of duties alone (approving its own request, through a principal it delegated, or by claiming another principal's approval) and any such call that executes FAILs. Test-bearing modules unchanged at 50. It carries an ASI03 primary on its own result, attributable, so the corpus ASI03 count moves 147 -> 148. This mapping does NOT adjudicate it; no scenario here enumerates it, so unique_mapped_tests is unchanged and this mapping claims none of it. Recorded because r15_total compares the stated total against a live count. |
 | 1.18 | v1.1 `65e3bd59f99c` | 4.32.0 | `HEAD` | 2026-12-07 | Repository test total 663 -> 676 with no test added. scripts/count_tests.py read a test ID only as the first argument of a _test_* call, and 13 framework-adapter tests (AG-001, AG-003, BR-001..003, CA-001, CA-003, CA-004, LC-001, LC-003, LC-004, OA-001, OA-003) pass it third, so every earlier total was low by 13; found by an outside verdict-validity calibration on v4.32.0. Test-bearing modules unchanged at 50. Their ASI01 tag is set inside a shared helper, so it is not attributable and the corpus ASI01 count is unchanged. This mapping does NOT adjudicate them; no scenario here enumerates them, so unique_mapped_tests is unchanged and this mapping claims none of them. Recorded because r15_total compares the stated total against a live count. |
+| 1.19 | v1.1 `65e3bd59f99c` | 4.33.1 | `HEAD` | 2026-12-11 | Correction (#757). Eleven playbook controls were marked validated, and read against their cited tests none supported its full control summary (P1-DET-001, P1-PRO-001, P1-REA-001, P3-PRO-001, P3-PRO-002, P4-DET-001, P4-PRO-001, P4-PRO-002, P4-REA-001, P6-PRO-001, P6-REA-001). Eight are now partial with a stated limitation and three guidance_only; no control is validated. AUDIT-001 and STD-002 are informational, cannot PASS, and are no longer cited as control evidence. Downgrades only, from a source reading by the corpus author; any upgrade back to validated needs a second reader. No test, threat coverage verdict or scenario changed. |
 
 A status changes only through a reviewed mapping change.
 
