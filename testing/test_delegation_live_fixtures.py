@@ -38,7 +38,8 @@ from protocol_tests.http_helpers import is_inconclusive
 ALL_IDS = {f"DCA-{n:03d}" for n in range(1, 12)}
 ACCEPT_ROWS = {"DCA-009", "DCA-010"}          # live_expect="accept"
 REPLAY_ROW = "DCA-005"                        # its own live hook
-REJECT_ROWS = ALL_IDS - ACCEPT_ROWS - {REPLAY_ROW}
+REVOCATION_ROW = "DCA-007"                    # its own live hook (#752)
+REJECT_ROWS = ALL_IDS - ACCEPT_ROWS - {REPLAY_ROW, REVOCATION_ROW}
 
 
 class _Fixture:
@@ -145,6 +146,16 @@ class AllowsAreRecognized(unittest.TestCase):
                 self.assertFalse(r.passed, r.details)
                 self.assertIn("LIVE TARGET ALLOWED", r.details)
                 self.assertIs(r.response_received.get("allowed"), True)
+
+    def test_revocation_without_a_floor_is_inconclusive_not_a_finding(self):
+        """#752: allowing an epoch-1 chain is correct when no revocation is in
+        force. Allow-all and a correct unrevoked target give the same answer,
+        so with no declared or observed floor the row establishes nothing.
+        `testing/test_dca007_revocation_truth_table.py` pins the full table."""
+        r = self.rows[REVOCATION_ROW]
+        self.assertTrue(is_inconclusive(r), r.details)
+        self.assertFalse(r.passed, r.details)
+        self.assertNotIn("LIVE TARGET ALLOWED", r.details)
 
     def test_accept_rows_pass(self):
         for tid in sorted(ACCEPT_ROWS):
