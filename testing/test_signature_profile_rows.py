@@ -54,14 +54,17 @@ class TheMovedRowsStillReadAsDescribed(unittest.TestCase):
         self.assertTrue(card_token_harness.CardTokenVerifier().authorize(
             dict(token, velocity_cap=10**9), txn, self.now).ok)
 
-    def test_ap2_013_any_receipt_skips_the_check(self):
-        for receipt, second_ok in ((None, False), ("made-up", True)):
+    def test_ap2_013_only_an_issued_rejection_receipt_reopens(self):
+        """#753: before the fix, any receipt (even "made-up") skipped the check."""
+        for kind, second_ok in (("none", False), ("made-up", False), ("issued", True)):
             _, checkout, payment = ap2_harness._valid_chain(self.now)
             payment["open_mandate_id"] = "open-" + uuid.uuid4().hex[:8]
             verifier = ap2_harness.AP2Verifier()
             self.assertTrue(verifier.verify_payment(checkout, payment, self.now).ok)
+            receipt = {"none": None, "made-up": "made-up",
+                       "issued": verifier.issue_rejection_receipt(payment)}[kind]
             second = dict(payment, jti=uuid.uuid4().hex, rejection_receipt=receipt)
-            self.assertEqual(verifier.verify_payment(checkout, second, self.now).ok, second_ok)
+            self.assertEqual(verifier.verify_payment(checkout, second, self.now).ok, second_ok, kind)
 
 
 if __name__ == "__main__":
