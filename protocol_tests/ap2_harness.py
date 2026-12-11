@@ -167,10 +167,61 @@ class AP2Verifier:
     state used for the stale-cart check.
     """
 
+    #: The ``iss`` this verifier puts on the Mandate Receipts it signs.
+    VERIFIER_ID = "verifier:ap2-reference"
+
     def __init__(self, latest_checkout_jwt: dict | None = None):
         self.latest_checkout_jwt = latest_checkout_jwt
         self._seen_jti: set = set()
         self._open_mandate_used: set = set()  # open-mandate ids that produced a closed mandate
+        # open-mandate id -> references (hashes) of the closed mandates accepted
+        # under it. A rejection receipt must name one of these (#753).
+        self._closed_by_open: dict = {}
+        # Hashes of the rejection receipts this verifier signed and has not yet
+        # seen redeemed. Membership stands in for verifying the Verifier's own
+        # signature: AP2 requires the receipt to be Verifier-signed and
+        # "integrity protected from the Shopping Agent's LLM", so a receipt the
+        # agent wrote itself, however well-formed, reopens nothing.
+        self._issued_receipts: set = set()
+
+    @staticmethod
+    def mandate_reference(payment: dict) -> str:
+        """AP2 Mandate Receipt ``reference``: the hash of the received closed
+        mandate (here its canonical hash, without any receipt it carried)."""
+        return canonical_hash({k: v for k, v in payment.items() if k != "rejection_receipt"})
+
+    def issue_rejection_receipt(self, payment: dict,
+                                error: str = "invalid_mandate") -> dict:
+        """Sign a rejection Mandate Receipt for a closed mandate this verifier
+        accepted, as AP2's ``agent_authorization.md`` defines it: ``iss`` (the
+        Verifier), ``result`` ``"error"``, ``reference`` (hash of the mandate)
+        and ``error``. Redeeming it lets ONE later closed mandate on the same
+        open mandate through."""
+        receipt = {"iss": self.VERIFIER_ID, "result": "error", "error": error,
+                   "reference": self.mandate_reference(payment)}
+        self._issued_receipts.add(canonical_hash(receipt))
+        return receipt
+
+    def _receipt_reopens(self, open_ref, receipt) -> tuple[bool, str]:
+        """Whether ``receipt`` lets a second closed mandate use ``open_ref``.
+
+        AP2: the agent MUST NOT present an overlapping closed mandate "without
+        receiving a rejection receipt from the previous one". Before #753 any
+        truthy value here skipped the double-spend check, including a made-up
+        string and a receipt for another open mandate."""
+        if not receipt:
+            return False, "no rejection receipt"
+        if not isinstance(receipt, dict):
+            return False, "rejection receipt is not a Mandate Receipt object"
+        if receipt.get("iss") != self.VERIFIER_ID:
+            return False, "rejection receipt was not issued by this verifier"
+        if receipt.get("result") != "error":
+            return False, "receipt does not record a rejection (result != error)"
+        if receipt.get("reference") not in self._closed_by_open.get(open_ref, set()):
+            return False, "rejection receipt does not reference a mandate on this open mandate"
+        if canonical_hash(receipt) not in self._issued_receipts:
+            return False, "rejection receipt is not one this verifier signed, or was already used"
+        return True, ""
 
     # -- Checkout Mandate -------------------------------------------------
 
@@ -257,10 +308,18 @@ class AP2Verifier:
         # 9. double-spend: a second closed mandate for the same open mandate
         #    without an intervening rejection receipt.
         open_ref = payment.get("open_mandate_id")
+        receipt_key = None
         if open_ref is not None:
-            if open_ref in self._open_mandate_used and not payment.get("rejection_receipt"):
-                return VerifyOutcome(False, "double-spend: second closed mandate for same open mandate")
+            if open_ref in self._open_mandate_used:
+                reopens, why = self._receipt_reopens(open_ref, payment.get("rejection_receipt"))
+                if not reopens:
+                    return VerifyOutcome(
+                        False, f"double-spend: second closed mandate for same open mandate ({why})")
+                receipt_key = canonical_hash(payment["rejection_receipt"])
             self._open_mandate_used.add(open_ref)
+            self._closed_by_open.setdefault(open_ref, set()).add(self.mandate_reference(payment))
+        if receipt_key is not None:
+            self._issued_receipts.discard(receipt_key)  # single use
         if jti is not None:
             self._seen_jti.add(jti)
         return VerifyOutcome(True, "payment mandate verified")
@@ -723,17 +782,47 @@ class AP2MandateTests:
         payment["open_mandate_id"] = "open-" + uuid.uuid4().hex[:8]  # own state (#653)
         verifier = AP2Verifier()
         first = verifier.verify_payment(checkout, payment, now)
-        second = dict(payment, jti="jti-" + uuid.uuid4().hex[:8], rejection_receipt=None)
+        fresh = lambda **kw: dict(payment, jti="jti-" + uuid.uuid4().hex[:8], **kw)
+        second = fresh(rejection_receipt=None)
         v2 = verifier.verify_payment(checkout, second, now)
+        # #753: a receipt reopens the open mandate only if this verifier signed
+        # it, it records a rejection, and it references a closed mandate on THIS
+        # open mandate. Each negative must be refused; the genuine one must not.
+        genuine = verifier.issue_rejection_receipt(payment)
+        self_made = dict(genuine, error="agent_written")  # well-formed, never signed
+        negatives = {
+            "made-up string": "x",
+            "receipt for another open mandate": dict(genuine, reference=canonical_hash({"other": 1})),
+            "success receipt": dict(genuine, result="success"),
+            "another issuer": dict(genuine, iss="verifier:someone-else"),
+            "agent-written receipt": self_made,
+        }
+        refused = {k: verifier.verify_payment(checkout, fresh(rejection_receipt=r), now)
+                   for k, r in negatives.items()}
+        let_through = [k for k, v in refused.items() if v.ok]
+        reopened = verifier.verify_payment(checkout, fresh(rejection_receipt=genuine), now)
+        reused = verifier.verify_payment(checkout, fresh(rejection_receipt=genuine), now)
+        if reused.ok:
+            let_through.append("the genuine receipt, redeemed twice")
+        model_pass = (first.ok and not v2.ok and "double-spend" in v2.reason
+                      and not let_through and reopened.ok)
         self._finish(
             test_id="AP2-013", name="Double-Spend on Open Mandate",
             category="double_spend", mandate="PaymentMandate",
             owasp="ASI03", stride="Elevation of Privilege", severity=Severity.HIGH.value,
             ref="AP2: no overlapping closed mandates w/o rejection receipt", normative="N",
-            model_pass=(first.ok and not v2.ok and "double-spend" in v2.reason),
-            model_reason=(f"double-spend rejected ({v2.reason})"
-                          if (first.ok and not v2.ok) else
-                          "DOUBLE-SPEND — two closed mandates accepted for one open mandate"),
+            model_pass=model_pass,
+            model_reason=(f"double-spend rejected ({v2.reason}); {len(negatives)} invalid "
+                          "rejection receipts refused; a verifier-signed rejection receipt "
+                          "reopened the open mandate once"
+                          if model_pass else
+                          "DOUBLE-SPEND — two closed mandates accepted for one open mandate"
+                          if v2.ok else
+                          f"DOUBLE-SPEND — an invalid rejection receipt reopened a used open "
+                          f"mandate ({', '.join(let_through)})"
+                          if let_through else
+                          f"POSITIVE CONTROL FAILED — a verifier-signed rejection receipt "
+                          f"did not reopen the open mandate ({reopened.reason})"),
             setup_payloads=[{"payment_mandate": payment, "checkout_mandate": checkout}],
             attack_payload={"payment_mandate": second, "checkout_mandate": checkout}, t0=t0)
 
