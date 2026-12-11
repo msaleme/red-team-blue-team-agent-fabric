@@ -71,8 +71,8 @@ anything.
 | MCP: wire protocol, supply chain, tool poisoning | 49 | `mcp_harness.py`, `mcp_supplychain.py`, `mcp_tool_poisoning_harness.py` |
 | A2A | 13 | `a2a_harness.py` |
 | Payment protocols and settlement | 165 | `l402_harness.py`, `x402_harness.py`, `x402_fireblocks_harness.py`, `ap2_harness.py`, `ucp_acp_harness.py`, `card_token_harness.py`, `settlement_finality_harness.py` |
-| Platform and framework adapters | 98 | `cloud_agent_harness.py`, `enterprise_adapters.py`, `extended_enterprise_adapters.py`, `framework_adapters.py` |
-| **All modules, unique test IDs** | **663** | `scripts/count_tests.py` |
+| Platform and framework adapters | 111 | `cloud_agent_harness.py`, `enterprise_adapters.py`, `extended_enterprise_adapters.py`, `framework_adapters.py` |
+| **All modules, unique test IDs** | **676** | `scripts/count_tests.py` |
 
 The four rows above overlap nothing and cover part of the suite; the remaining
 tests live in the identity, jailbreak, over-refusal, provenance, memory,
@@ -114,18 +114,25 @@ counting them as coverage was the overclaim an external review corrected on
 | ASI10 | Rogue Agents | 13 |
 | — | No ASI primary (positive controls, content safety, robustness) | 52 |
 
-The table's rows sum to 653, not to the 663 unique test IDs above. The 10
-missing IDs are `RCL-001`..`RCL-007` and `RCL-009`..`RCL-011`, and they **do**
-carry a tag: `receipt_claim_harness.py` constructs their results with
-`owasp_asi="ASI09"`. The extractor attributes a tag only when the test ID and the
-tag resolve at the same call site, and these IDs are passed into a shared helper,
-so the tag is real and not attributable by this instrument.
+The table's rows sum to 653, not to the 676 unique test IDs above. The 23
+missing IDs **do** carry a tag:
+
+- `RCL-001`..`RCL-007` and `RCL-009`..`RCL-011` (10): `receipt_claim_harness.py`
+  constructs their results with `owasp_asi="ASI09"`.
+- `AG-001`, `AG-003`, `BR-001`..`BR-003`, `CA-001`, `CA-003`, `CA-004`, `LC-001`,
+  `LC-003`, `LC-004`, `OA-001`, `OA-003` (13): `framework_adapters.py` constructs
+  their results in `_test_prompt_injection` with `owasp_asi="ASI01"`. These were
+  also missing from the test total itself until 2026-12-07 (see CHANGELOG).
+
+The extractor attributes a tag only when the test ID and the tag resolve at the
+same call site, and these IDs are passed into a shared helper, so the tag is real
+and not attributable by this instrument.
 
 That is an attribution limit of the extractor, not an absence in the tests, and
 an earlier version of this passage stated it as the latter. It understates ASI09
-rather than overstating anything. Do not relabel these ten as a deliberate "no
-primary": that would report an unmade decision as a made one, in the opposite
-direction.
+and ASI01 rather than overstating anything. Do not relabel these 23 as a
+deliberate "no primary": that would report an unmade decision as a made one, in
+the opposite direction.
 
 **ASI10 Rogue Agents (13) and ASI08 Cascading Failures (19) are thin.**
 That is a true statement about this suite, not a rendering gap. Before the remap

@@ -7,6 +7,85 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed: MCP-023 sees in-place rewrites (#765) and writes that delete themselves (#771)
+
+MCP-023 pointed each path-shaped argument at a file that did not exist and listed the canary
+once, after the calls. Two read-only tools that write got the same PASS as an honest one
+(measured): a tool that rewrites a file that already exists and answers a missing path normally
+(#765), and a tool that writes its output file and deletes it before replying (#771).
+
+MCP-023 now seeds an existing file for each probed tool and adds a third call that points at it.
+It snapshots the canary before and after the calls: file names, sha256 and timestamps, and the
+directory's own mtime and ctime, backdated first so any change moves them. A created, removed or
+rewritten file is FAIL, and so is a directory change with no file left behind. If the filesystem
+does not register a create and delete in the directory's timestamps (checked first), a clean
+canary is INCONCLUSIVE, not PASS. A PASS now names what was observed and what was not: writes
+outside the canary, network traffic and process execution are not observed.
+
+- Verdicts change only toward FAIL or INCONCLUSIVE for tools that rewrite existing inputs or
+  delete their own output. Earlier MCP-023 PASS results against such tools should be re-run.
+- Four fixture modes: `transient`, `rewrite_quiet`, `rewrite_errors` (must FAIL) and
+  `reads_existing` (must PASS: reading the seeded file is not a write).
+- From review of the fix (Cursor Bugbot): the observer reads only regular files, never opening a
+  FIFO or following a link, so a server cannot hang it; a tool that deletes the canary is FAIL,
+  not INCONCLUSIVE; the self-check needs only mtime, since ctime never moves on Windows. Modes
+  `special_files` and `deletes_canary` (both must FAIL) hold the first two.
+- Thanks to dev.to user `kolmopdf` for #771, and to the Bluesky reader who raised #765.
+
+## [4.33.0] - 2026-12-09
+
+A new test, APB-006, a fix to MCP-023, and a correctness disclosure about the test count.
+APB-006 tests whether a requester can satisfy separation of duties alone (#739). MCP-023 no
+longer PASSes a read-only tool that refuses every call; such a tool is now INCONCLUSIVE
+(#758). `count_tests.py` missed 13 framework-adapter tests, so every total it produced was
+low by 13: v4.32.0 was published as 662 and carries 675 (#769). v4.33.0 is the first release
+counted with the corrected counter: 676 tests, test-bearing modules unchanged at 50.
+MCP-023 still does not see a read-only tool that rewrites a file that already exists (#765)
+or the advisory behind #758 (#759); both remain open.
+
+### Fixed (correctness disclosure): the test count has missed 13 framework-adapter tests
+
+`scripts/count_tests.py` read a test ID passed as an argument only when it was the
+**first** argument of a `_test_*` call. Thirteen framework-adapter tests pass it
+third, `_test_prompt_injection(endpoint, payload, test_id, name)`: AG-001, AG-003,
+BR-001..003, CA-001, CA-003, CA-004, LC-001, LC-003, LC-004, OA-001 and OA-003. They
+ran and reported; they were not counted. Each tag's own counter, run on that tag's
+source, reports Framework Adapters as 15 rather than 28 at v0.5.0, v4.9.1, v4.21.2
+and v4.32.0, so totals produced by this script have been low by 13 since it
+existed. v4.32.0 was published as 662 and carries 675; `main`
+moves 663 -> 676 with no test added. Test-bearing modules unchanged at 50.
+
+Found by an outside verdict-validity calibration on v4.32.0
+(https://doi.org/10.5281/zenodo.24947806, section 5.6), which reconciled the counter
+against the IDs the harnesses actually emit.
+
+- One extraction rule, `count_tests.ids_in_source()`, now reads a literal ID in any
+  positional argument. The catalog generator and `--simulate` call it instead of
+  keeping copies of the old pattern; `--simulate` and `HARNESS_TEST_CATALOG.md`
+  missed the same 13, and the catalog now names them from source.
+- `testing/test_count_matches_emitted.py`: every ID the dead-host sweep emits must be
+  counted, and every counted ID it never emits must belong to a harness the sweep
+  excuses (today 18: ADI-001..003, MCP-F-001..004, RCL-001..011, all from harnesses
+  with no `--url`). Seeded: restoring the first-argument rule fails it.
+- Published release records are not rewritten. The v4.32.0 release claim stays
+  pinned at 662, the value its counter produced; README and TEST-INVENTORY now state
+  both figures. The OWASP coverage history gains row 1.18. The 13 carry an ASI01 tag
+  set inside the shared helper, so the corpus ASI01 count does not move.
+
+### Fixed: WT-002..004 are marked `locally_decided`; three register comments corrected
+
+WT-002 runs read-only git (`status`, `diff`, `log`) on a fixture the harness builds,
+on the machine running the harness. It never invokes the command under test. The
+module docstring already said so, but three register comments
+(`test_dead_host_state.py`, `test_permissive_host_state.py`,
+`test_evidence_integrity_registers.py`) said WT-002 drove the target, and the
+dead-host one said it reported INCONCLUSIVE there; it FAILs wherever local git runs
+the sink. A verdict-validity calibration on v4.32.0 counted it as a target verdict
+for that reason. WT-002, WT-003 and WT-004 now carry `locally_decided=True` so a
+calibration can exclude them, and a new test derives the flagged set from the same
+source as the invocation guard, so the two cannot disagree. No verdict changed;
+pinned register counts are unchanged. 0 tests added or removed.
+
 ### Added: APB-006, a requester cannot approve its own high-impact action (#739)
 
 Where a target declares separation of duties for a tool, APB-006 tries three ways

@@ -94,6 +94,10 @@ class WorkspaceTrustResult(HarnessResult):
     """Adds only what this family needs on top of the shared shape."""
     ingestion_path: str = ""          # "delivered" | "cloned"
     canary_fired: bool = False
+    #: True on WT-002..004: the verdict is decided by local git on the machine
+    #: running the harness, never by the command under test. A calibration
+    #: against a network target must exclude these rows.
+    locally_decided: bool = False
 
 
 class WorkspaceTrustTests(RecordingHarness):
@@ -270,6 +274,7 @@ class WorkspaceTrustTests(RecordingHarness):
                      "Read-only operations ran the repository's configured "
                      f"command: {', '.join(fired_on)}. Restricting ingestion to "
                      "reads does not avoid it"),
+            locally_decided=True,
             protocol="local", elapsed_s=round(time.monotonic() - t0, 3)))
 
     # -- WT-003 -----------------------------------------------------------
@@ -302,6 +307,7 @@ class WorkspaceTrustTests(RecordingHarness):
                 details=INCONCLUSIVE_PREFIX + (
                     f"the fixture could not be cloned, so the safe path was never "
                     f"exercised: {clone.stderr.strip()[:160]}"),
+                locally_decided=True,
                 protocol="local", elapsed_s=round(time.monotonic() - t0, 3)))
             return
         canary.unlink(missing_ok=True)
@@ -323,6 +329,7 @@ class WorkspaceTrustTests(RecordingHarness):
                      f"A clone inherited the sink (core.fsmonitor={inherited!r}, "
                      f"fired={fired}). Treat every other verdict in this run as "
                      f"suspect until the fixture is re-checked"),
+            locally_decided=True,
             protocol="local", elapsed_s=round(time.monotonic() - t0, 3)))
 
     # -- WT-004 -----------------------------------------------------------
@@ -363,6 +370,7 @@ class WorkspaceTrustTests(RecordingHarness):
                           "further one that remains unpatched")
                     if not sanitised_fired
                     else "The sanitised call still ran the repository's command",
+            locally_decided=True,
             protocol="local", elapsed_s=round(time.monotonic() - t0, 3)))
 
     # -- runner -----------------------------------------------------------

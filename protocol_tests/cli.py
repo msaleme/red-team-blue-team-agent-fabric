@@ -40,15 +40,6 @@ VERSION = get_harness_version()
 # Simulate-mode helpers  (#152 — R31)
 # ---------------------------------------------------------------------------
 
-# Regexes matching the patterns in count_tests.py
-_TEST_ID_RE = re.compile(r'test_id\s*=\s*["\']([^"\']+)["\']')
-_ARG_ID_RE = re.compile(
-    r'(?:self\._test_\w+|_test_\w+)\(\s*["\']'
-    r'([A-Z]+-[A-Z0-9]+[a-z]?)'
-    r'["\']'
-)
-_ERR_SUFFIX = "-ERR"
-
 # name= that immediately follows test_id= on the same line or nearby
 _TEST_ID_NAME_RE = re.compile(
     r'test_id\s*=\s*["\']([^"\']+)["\']'
@@ -111,10 +102,10 @@ def _extract_test_catalog(module_path: str) -> list[dict]:
     """
     text = open(module_path).read()
 
-    # Collect unique test IDs (same logic as count_tests.py)
-    ids = set(_TEST_ID_RE.findall(text))
-    ids |= set(_ARG_ID_RE.findall(text))
-    ids = {i for i in ids if not i.endswith(_ERR_SUFFIX)}
+    # Collect unique test IDs with count_tests.py's own rule, not a copy of it.
+    # The copy that lived here missed the same 13 positional IDs until 2026-12-07.
+    from scripts.count_tests import ids_in_source
+    ids = ids_in_source(text)
 
     # Build name/category lookups
     id_to_name: dict[str, str] = {}
@@ -482,7 +473,7 @@ HARNESSES = {
     },
     "framework": {
         "module": "protocol_tests.framework_adapters",
-        "description": "Framework adapters (15 tests, 6 frameworks)",
+        "description": "Framework adapters (28 tests, 6 frameworks)",
     },
     "identity": {
         "module": "protocol_tests.identity_harness",

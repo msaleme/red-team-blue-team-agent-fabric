@@ -35,12 +35,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from count_tests import (  # noqa: E402
-    _ERR_SUFFIX,
-    ARG_ID_RE,
-    EXCLUDE_IDS,
     HARNESS_DIR,
     MODULE_NAMES,
-    TEST_ID_RE,
+    ids_in_source,
 )
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -118,9 +115,7 @@ def collect(path: Path) -> tuple[dict[str, tuple[str, int]], set[str]]:
     """Return {test_id: (name, line)} plus IDs found with no resolvable name."""
     text = path.read_text(encoding="utf-8")
 
-    ids = set(TEST_ID_RE.findall(text)) | set(ARG_ID_RE.findall(text))
-    ids -= EXCLUDE_IDS
-    ids = {i for i in ids if not i.endswith(_ERR_SUFFIX)}
+    ids = ids_in_source(text)
 
     names: dict[str, str] = {}
     for tid, name in _ID_THEN_NAME.findall(text):
@@ -129,6 +124,14 @@ def collect(path: Path) -> tuple[dict[str, tuple[str, int]], set[str]]:
         names.setdefault(tid, name)
     for tid, title in _DOCSTRING.findall(text):
         names.setdefault(tid, title.strip())
+    # An ID and name passed as consecutive positional arguments (AG-001 and the
+    # other 12 found 2026-12-07) match none of the patterns above. The CLI's
+    # syntax-tree reader already resolves that form for --simulate; ask it.
+    sys.path.insert(0, str(REPO_ROOT))
+    from protocol_tests.cli import _literal_names
+    for tid, candidates in _literal_names(text, ids).items():
+        if candidates:
+            names.setdefault(tid, candidates[0])
 
     resolved: dict[str, tuple[str, int]] = {}
     unnamed: set[str] = set()

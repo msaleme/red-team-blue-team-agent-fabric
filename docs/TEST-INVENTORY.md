@@ -1,11 +1,11 @@
 # Test Inventory
 
-**663 security tests across 50 test-bearing modules** on `main` (verified 2026-12-02 by `scripts/count_tests.py`)
+**676 security tests across 50 test-bearing modules** on `main` (verified 2026-12-07 by `scripts/count_tests.py`)
 
 See also: **[OWASP Agentic AI v1.1 Threat Coverage Report](OWASP-AGENTIC-V1.1-COVERAGE.md)** — per-threat T1–T17 evidence mapping with scenario coverage, mitigation-control validation and evidence classes, generated from `coverage/owasp-agentic-v1.1.yaml`. ([T1–T15 submission view](OWASP-AGENTIC-T1-T15-SUBMISSION-COVERAGE.md))
 
-> **Canonical figures (verified 2026-11-20).** `main` carries 663 test IDs (the
-> v4.32.0 release carries 662) across 50 test-bearing modules in
+> **Canonical figures (verified 2026-12-09).** `main` carries 676 test IDs (the
+> v4.33.0 release carries 676; v4.32.0 was published as 662 and carries 675 by the corrected count) across 50 test-bearing modules in
 > `protocol_tests/` (files with no `test_id` — CLI, helpers, telemetry, registry —
 > are not counted as modules; see `CHANGELOG.md`). Wire protocols: 4 (MCP, A2A, L402, x402). AIUC-1: E1 mapping,
 > 23 of 50 active requirements listed (release 2026-10-15; see docs/AIUC1-CROSSWALK.md). Research: 7 public Zenodo preprints (not
@@ -234,7 +234,7 @@ agent-security test enterprise --platform salesforce --url https://your-org.sale
 ## Test Harness Modules (representative summary)
 
 > This table lists the largest modules; the full harness spans **50 test-bearing
-> modules / 663 tests** on `main` (verified 2026-12-02 via `scripts/count_tests.py`).
+> modules / 676 tests** on `main` (verified 2026-12-02 via `scripts/count_tests.py`).
 
 | Module | Tests | Layer | Description |
 |---|---|---|---|
@@ -242,7 +242,7 @@ agent-security test enterprise --platform salesforce --url https://your-org.sale
 | **A2A Protocol** | 13 | JSON-RPC/HTTP | Google Agent-to-Agent communication |
 | **L402 Payment** | 33 | HTTP/Lightning | Bitcoin/Lightning payment flow security (macaroons, preimages, caveats) |
 | **x402 Payment** | 66 | HTTP/USDC | Coinbase/Stripe agent payment protocol (recipient manipulation, session theft, facilitator trust, cross-chain confusion) |
-| **Framework Adapters** | 15 | Various APIs | LangChain, CrewAI, AutoGen, OpenAI, Bedrock |
+| **Framework Adapters** | 28 | Various APIs | LangChain, CrewAI, AutoGen, OpenAI, Bedrock |
 | **Enterprise Platforms** | 58 | Platform APIs | SAP, Salesforce, Workday, Oracle, ServiceNow, +15 more |
 | **GTG-1002 APT Simulation** | 17 | Full Campaign | First documented AI-orchestrated cyber espionage |
 | **Advanced Attacks** | 10 | Multi-step | Polymorphic, stateful, multi-domain attack chains |

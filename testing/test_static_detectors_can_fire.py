@@ -635,6 +635,14 @@ UNCONTROLLED = {
     # shared harness ever grows a document seed, move this into DETECTORS.
     "test_documented_test_ids_resolve.py",
 
+    # Added 2026-12-07. Reads harness source through count_tests.module_ids() to
+    # DERIVE the counted population, then compares it with the IDs the dead-host
+    # sweep actually emits: a behavioural reconciliation, not a forbidden
+    # construction. Its control is in its own file: test_the_guard_can_fail
+    # re-derives the population with the pre-fix first-argument rule and asserts
+    # emitted IDs (AG-001 among them) fall outside it.
+    "test_count_matches_emitted.py",
+
     # test_serviced_guard.py left this queue 2026-09-07. It globbed for
     # `_record` + `response_received` to enumerate harnesses; that rule could
     # not see a harness inheriting `_record`, and was replaced by a registry

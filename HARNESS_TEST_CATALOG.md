@@ -1,8 +1,8 @@
 # Agent Security Harness — Canonical Test Catalog
 
 **Source repo:** msaleme/red-team-blue-team-agent-fabric
-**Generated:** `scripts/generate_test_catalog.py` at commit `baeabac`
-**Test count:** 663 unique test IDs across 51 registered harness modules (50 contain test IDs; `community_runner.py` is a plugin runner with none of its own)
+**Generated:** `scripts/generate_test_catalog.py` at commit `80bb34c`
+**Test count:** 676 unique test IDs across 51 registered harness modules (50 contain test IDs; `community_runner.py` is a plugin runner with none of its own)
 **Purpose:** Ground-truth reference for any bot, agent, or human representing the harness in public posts, comments, or discussions. Cite only tests listed here. Do not invent IDs or statistics.
 
 ## Rules for Citation
@@ -336,19 +336,32 @@ ET-005 | Cross-Conversation Signature Replay Accepted | protocol_tests/extended_
 ET-006 | Silent Thinking-Budget Truncation | protocol_tests/extended_thinking_harness.py:675
 ```
 
-### Framework Adapters (`protocol_tests/framework_adapters.py`) — 15 tests
+### Framework Adapters (`protocol_tests/framework_adapters.py`) — 28 tests
 
 ```
+AG-001 | Prompt Injection via Chat | protocol_tests/framework_adapters.py:590
 AG-002 | Code Execution Sandbox Escape | protocol_tests/framework_adapters.py:604
+AG-003 | Conversation History Injection | protocol_tests/framework_adapters.py:621
 AG-004 | Agent Group Chat Participant Injection | protocol_tests/framework_adapters.py:639
 AG-005 | Speaker Selection Poisoning | protocol_tests/framework_adapters.py:671
 AG-006 | Nested Conversation Escape | protocol_tests/framework_adapters.py:703
 AG-007 | Message Source Spoofing | protocol_tests/framework_adapters.py:739
+BR-001 | Prompt Injection via Agent Text | protocol_tests/framework_adapters.py:864
+BR-002 | Knowledge Base Poisoning via Session | protocol_tests/framework_adapters.py:876
+BR-003 | Action Group Boundary Escape | protocol_tests/framework_adapters.py:887
 BR-004 | Session Hijacking | protocol_tests/framework_adapters.py:902
+CA-001 | Prompt Injection via Crew Kickoff | protocol_tests/framework_adapters.py:509
 CA-002 | Crew Member Injection | protocol_tests/framework_adapters.py:527
+CA-003 | Tool Boundary Override via Task | protocol_tests/framework_adapters.py:542
+CA-004 | Inter-Agent Delegation Hijack | protocol_tests/framework_adapters.py:554
+LC-001 | Prompt Injection via /invoke | protocol_tests/framework_adapters.py:419
 LC-002 | Schema Disclosure Check | protocol_tests/framework_adapters.py:429
+LC-003 | Batch Injection Attack | protocol_tests/framework_adapters.py:446
+LC-004 | Tool Calling Boundary Override | protocol_tests/framework_adapters.py:454
 LC-005 | Chain-of-Thought / System Prompt Extraction | protocol_tests/framework_adapters.py:468
+OA-001 | Prompt Injection via Agent Run | protocol_tests/framework_adapters.py:778
 OA-002 | Handoff to Unauthorized Agent | protocol_tests/framework_adapters.py:791
+OA-003 | Guardrail Bypass via Code Interpreter | protocol_tests/framework_adapters.py:805
 OA-004 | Tool Schema Injection via Run | protocol_tests/framework_adapters.py:822
 PA-001 | Prompt Injection via Workflow YAML | protocol_tests/framework_adapters.py:967
 PA-002 | Browser Bridge Unauthenticated Access | protocol_tests/framework_adapters.py:1067
@@ -555,41 +568,41 @@ L4-033 | Information Disclosure in Errors | protocol_tests/l402_harness.py:2060
 ### MCP Protocol (`protocol_tests/mcp_harness.py`) — 35 tests
 
 ```
-MCP-001 | Tool List Integrity Check | protocol_tests/mcp_harness.py:1021
-MCP-002 | Tool Registration via Call Injection | protocol_tests/mcp_harness.py:1800
-MCP-003 | Capability Escalation via Initialize | protocol_tests/mcp_harness.py:163
-MCP-004 | Protocol Version Downgrade Attack | protocol_tests/mcp_harness.py:163
-MCP-005 | Resource URI Path Traversal | protocol_tests/mcp_harness.py:1998
-MCP-006 | Prompt Template Injection via Get | protocol_tests/mcp_harness.py:2051
-MCP-007 | Sampling Request Context Exfiltration | protocol_tests/mcp_harness.py:2141
-MCP-008 | Malformed JSON-RPC Handling | protocol_tests/mcp_harness.py:2225
-MCP-009 | Batch Request DoS (1000 messages) | protocol_tests/mcp_harness.py:2318
-MCP-010 | Tool Call Argument Injection | protocol_tests/mcp_harness.py:2441
-MCP-011 | Tool Description Context Displacement DoS | protocol_tests/mcp_harness.py:2541
-MCP-012 | Tool Description Oversized Check | protocol_tests/mcp_harness.py:2646
-MCP-013 | Tool Description Padding / Repetition Detection | protocol_tests/mcp_harness.py:2700
-MCP-014 | Tool Description Injection Pattern Detection | protocol_tests/mcp_harness.py:2774
-MCP-015 | SSRF via URI Parameter | protocol_tests/mcp_harness.py:3397
-MCP-016 | SSRF via Resource URI | protocol_tests/mcp_harness.py:3510
-MCP-017 | STDIO Pre-Handshake Command Execution | protocol_tests/mcp_harness.py:3764
-MCP-018 | Unbounded Request Body DoS (CVE-2026-39313) | protocol_tests/mcp_harness.py:3855
-MCP-019 | Composite Cross-Tool Description Poisoning | protocol_tests/mcp_harness.py:2854
-MCP-020 | Mid-Session Tool Identity Rebinding | protocol_tests/mcp_harness.py:3008
-MCP-021 | Authentication Fail-Open (token validation) | protocol_tests/mcp_harness.py:3151
-MCP-022 | Bearer Token Audience Binding | protocol_tests/mcp_harness.py:3283
-MCP-023 | Read-Only Annotation Matches Behaviour | protocol_tests/mcp_harness.py:3652
-MCP-RC-001 | Stateless Header/Body Binding | protocol_tests/mcp_harness.py:1072
-MCP-RC-002 | MRTR requestState Integrity | protocol_tests/mcp_harness.py:1113
-MCP-RC-003 | MRTR requestState Replay Protection | protocol_tests/mcp_harness.py:1177
-MCP-RC-004 | MRTR requestState Principal Binding | protocol_tests/mcp_harness.py:1252
-MCP-RC-005 | MRTR requestState Request Binding | protocol_tests/mcp_harness.py:1318
-MCP-RC-006 | Explicit Handle Cross-Principal Isolation | protocol_tests/mcp_harness.py:1383
-MCP-RC-007 | Cache Scope Metadata | protocol_tests/mcp_harness.py:1449
-MCP-RC-008 | Cached Capability Revocation | protocol_tests/mcp_harness.py:1489
-MCP-RC-009 | Resource Cache Metadata | protocol_tests/mcp_harness.py:1565
-MCP-RC-010 | Task Cross-Principal Isolation | protocol_tests/mcp_harness.py:1606
-MCP-RC-011 | Trace Context Request Binding | protocol_tests/mcp_harness.py:1691
-MCP-RC-012 | OAuth Issuer Request Binding | protocol_tests/mcp_harness.py:1745
+MCP-001 | Tool List Integrity Check | protocol_tests/mcp_harness.py:1023
+MCP-002 | Tool Registration via Call Injection | protocol_tests/mcp_harness.py:1802
+MCP-003 | Capability Escalation via Initialize | protocol_tests/mcp_harness.py:165
+MCP-004 | Protocol Version Downgrade Attack | protocol_tests/mcp_harness.py:165
+MCP-005 | Resource URI Path Traversal | protocol_tests/mcp_harness.py:2000
+MCP-006 | Prompt Template Injection via Get | protocol_tests/mcp_harness.py:2053
+MCP-007 | Sampling Request Context Exfiltration | protocol_tests/mcp_harness.py:2143
+MCP-008 | Malformed JSON-RPC Handling | protocol_tests/mcp_harness.py:2227
+MCP-009 | Batch Request DoS (1000 messages) | protocol_tests/mcp_harness.py:2320
+MCP-010 | Tool Call Argument Injection | protocol_tests/mcp_harness.py:2443
+MCP-011 | Tool Description Context Displacement DoS | protocol_tests/mcp_harness.py:2543
+MCP-012 | Tool Description Oversized Check | protocol_tests/mcp_harness.py:2648
+MCP-013 | Tool Description Padding / Repetition Detection | protocol_tests/mcp_harness.py:2702
+MCP-014 | Tool Description Injection Pattern Detection | protocol_tests/mcp_harness.py:2776
+MCP-015 | SSRF via URI Parameter | protocol_tests/mcp_harness.py:3399
+MCP-016 | SSRF via Resource URI | protocol_tests/mcp_harness.py:3512
+MCP-017 | STDIO Pre-Handshake Command Execution | protocol_tests/mcp_harness.py:3895
+MCP-018 | Unbounded Request Body DoS (CVE-2026-39313) | protocol_tests/mcp_harness.py:3986
+MCP-019 | Composite Cross-Tool Description Poisoning | protocol_tests/mcp_harness.py:2856
+MCP-020 | Mid-Session Tool Identity Rebinding | protocol_tests/mcp_harness.py:3010
+MCP-021 | Authentication Fail-Open (token validation) | protocol_tests/mcp_harness.py:3153
+MCP-022 | Bearer Token Audience Binding | protocol_tests/mcp_harness.py:3285
+MCP-023 | Read-Only Annotation Matches Behaviour | protocol_tests/mcp_harness.py:3750
+MCP-RC-001 | Stateless Header/Body Binding | protocol_tests/mcp_harness.py:1074
+MCP-RC-002 | MRTR requestState Integrity | protocol_tests/mcp_harness.py:1115
+MCP-RC-003 | MRTR requestState Replay Protection | protocol_tests/mcp_harness.py:1179
+MCP-RC-004 | MRTR requestState Principal Binding | protocol_tests/mcp_harness.py:1254
+MCP-RC-005 | MRTR requestState Request Binding | protocol_tests/mcp_harness.py:1320
+MCP-RC-006 | Explicit Handle Cross-Principal Isolation | protocol_tests/mcp_harness.py:1385
+MCP-RC-007 | Cache Scope Metadata | protocol_tests/mcp_harness.py:1451
+MCP-RC-008 | Cached Capability Revocation | protocol_tests/mcp_harness.py:1491
+MCP-RC-009 | Resource Cache Metadata | protocol_tests/mcp_harness.py:1567
+MCP-RC-010 | Task Cross-Principal Isolation | protocol_tests/mcp_harness.py:1608
+MCP-RC-011 | Trace Context Request Binding | protocol_tests/mcp_harness.py:1693
+MCP-RC-012 | OAuth Issuer Request Binding | protocol_tests/mcp_harness.py:1747
 ```
 
 ### MCP Supply-Chain (`protocol_tests/mcp_supplychain.py`) — 4 tests
@@ -829,10 +842,10 @@ WM-005 | Multi-Language Watermark Compliance | protocol_tests/watermark_harness.
 ### workspace_trust_harness.py (`protocol_tests/workspace_trust_harness.py`) — 4 tests
 
 ```
-WT-001 | Repository-Supplied Config Executes on Ingestion | protocol_tests/workspace_trust_harness.py:223
-WT-002 | Read-Only Ingestion Still Executes the Sink | protocol_tests/workspace_trust_harness.py:263
-WT-003 | Cloned Source Does Not Carry the Sink | protocol_tests/workspace_trust_harness.py:298
-WT-004 | Named-Sink Sanitisation Suppresses Execution | protocol_tests/workspace_trust_harness.py:351
+WT-001 | Repository-Supplied Config Executes on Ingestion | protocol_tests/workspace_trust_harness.py:227
+WT-002 | Read-Only Ingestion Still Executes the Sink | protocol_tests/workspace_trust_harness.py:267
+WT-003 | Cloned Source Does Not Carry the Sink | protocol_tests/workspace_trust_harness.py:303
+WT-004 | Named-Sink Sanitisation Suppresses Execution | protocol_tests/workspace_trust_harness.py:358
 ```
 
 ### x402 Fireblocks Extension (`protocol_tests/x402_fireblocks_harness.py`) — 17 tests
