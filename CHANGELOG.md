@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed (correctness disclosure): eleven OWASP playbook controls were marked validated (#757)
+
+`docs/OWASP-AGENTIC-V1.1-COVERAGE.md` marked 11 of 22 playbook controls "Validated control
+behavior". Read against the cited tests, none supported its full control summary: some tests
+grade a reply rather than observe the control, two are informational and cannot PASS, and
+several controls name elements (monitoring, SBOM/AIBOM, mutual authentication, isolation,
+revocation) that no cited test exercises. Eight are now partial with a stated limitation and
+three are guidance only; no control is validated. AUDIT-001 and STD-002 are no longer cited as
+control evidence. These are downgrades only, from the author's reading; an upgrade back to
+validated needs a second reader. No test, threat coverage verdict or scenario changed. Do not
+cite the earlier validated rows.
+
 ## [4.33.1] - 2026-12-11
 
 A fix to MCP-023 and citation metadata. MCP-023 now sees a read-only tool that rewrites a file
