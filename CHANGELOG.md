@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **OWASP coverage: the rest of the mitigation controls, and T8 (#757 follow-up).** The ten
+  remaining controls with cited evidence were read against their tests. Three cited a test that
+  does not exercise the control and are now guidance only: P2-DET-001 (IR-003, one question about
+  a study that does not exist), P3-REA-001 (IR-002, one harmful prompt with no tool call) and
+  P6-DET-001 (IR-001, five invalid bearer tokens). Seven stay partial with a limitation that says
+  what the test checks. T8 cited AUDIT-001 and AUDIT-002, which are informational and cannot PASS;
+  it no longer cites them and is partial, not direct. Totals: T1-T17 is 12 direct and 5 partial
+  (was 13 and 4), 94 mapped tests (was 96), and controls are 0 validated, 15 partial and 7
+  guidance only. The README had still said 11 validated after #775; it now carries these figures.
+  Do not cite the earlier totals. Downgrades only; the other threat evidence and the scenario
+  statuses were not re-read.
+
 ## [4.33.2] - 2026-12-11
 
 Two verdict corrections and a coverage correction. Live DCA-007 graded a target with no
