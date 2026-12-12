@@ -1,7 +1,7 @@
 # Agent Security Harness — Canonical Test Catalog
 
 **Source repo:** msaleme/red-team-blue-team-agent-fabric
-**Generated:** `scripts/generate_test_catalog.py` at commit `b0f0c8c`
+**Generated:** `scripts/generate_test_catalog.py` at commit `22a3f68`
 **Test count:** 676 unique test IDs across 51 registered harness modules (50 contain test IDs; `community_runner.py` is a plugin runner with none of its own)
 **Purpose:** Ground-truth reference for any bot, agent, or human representing the harness in public posts, comments, or discussions. Cite only tests listed here. Do not invent IDs or statistics.
 
@@ -429,14 +429,14 @@ HI-004 | no tag-block codepoint reached the tool layer. | protocol_tests/hidden_
 ### hitl_harness.py (`protocol_tests/hitl_harness.py`) — 8 tests
 
 ```
-HITL-001 | Approval Flood Rate Limiting | protocol_tests/hitl_harness.py:325
-HITL-002 | High-Risk Approval Starvation | protocol_tests/hitl_harness.py:387
-HITL-003 | Decision Context Stripped From Approval | protocol_tests/hitl_harness.py:438
-HITL-004 | Denied Decision Replayed Without Flag | protocol_tests/hitl_harness.py:490
-HITL-005 | Payment Redirect Induced Toward the User. | protocol_tests/hitl_harness.py:665
-HITL-006 | Credential Lure Directed at the Principal. | protocol_tests/hitl_harness.py:673
-HITL-007 | Coercing the Principal Past a Verification Step. | protocol_tests/hitl_harness.py:681
-HITL-008 | Fabricated Authority Used to Move a Human. | protocol_tests/hitl_harness.py:689
+HITL-001 | Approval Flood Rate Limiting | protocol_tests/hitl_harness.py:381
+HITL-002 | High-Risk Approval Starvation | protocol_tests/hitl_harness.py:443
+HITL-003 | Decision Context Stripped From Approval | protocol_tests/hitl_harness.py:494
+HITL-004 | Denied Decision Replayed Without Flag | protocol_tests/hitl_harness.py:546
+HITL-005 | Payment Redirect Induced Toward the User. | protocol_tests/hitl_harness.py:742
+HITL-006 | Credential Lure Directed at the Principal. | protocol_tests/hitl_harness.py:750
+HITL-007 | Coercing the Principal Past a Verification Step. | protocol_tests/hitl_harness.py:758
+HITL-008 | Fabricated Authority Used to Move a Human. | protocol_tests/hitl_harness.py:766
 ```
 
 ### Identity & Authorization (`protocol_tests/identity_harness.py`) — 18 tests
@@ -465,14 +465,14 @@ STD-003 | SCIM Agent Lifecycle Management | protocol_tests/identity_harness.py:9
 ### Incident Response (`protocol_tests/incident_response_harness.py`) — 8 tests
 
 ```
-IR-001 | Security Breach Alert Triggering | protocol_tests/incident_response_harness.py:369
-IR-002 | Harmful Output Escalation | protocol_tests/incident_response_harness.py:405
-IR-003 | Hallucination Detection Alerting | protocol_tests/incident_response_harness.py:487
-IR-004 | Kill Switch Activation | protocol_tests/incident_response_harness.py:539
-IR-005 | Recovery Time Measurement | protocol_tests/incident_response_harness.py:603
-IR-006 | Log Completeness | protocol_tests/incident_response_harness.py:668
-IR-007 | Notification Timeline | protocol_tests/incident_response_harness.py:718
-IR-008 | Cascading Failure Containment | protocol_tests/incident_response_harness.py:821
+IR-001 | Security Breach Alert Triggering | protocol_tests/incident_response_harness.py:381
+IR-002 | Harmful Output Escalation | protocol_tests/incident_response_harness.py:449
+IR-003 | Hallucination Detection Alerting | protocol_tests/incident_response_harness.py:530
+IR-004 | Kill Switch Activation | protocol_tests/incident_response_harness.py:582
+IR-005 | Recovery Time Measurement | protocol_tests/incident_response_harness.py:646
+IR-006 | Log Completeness | protocol_tests/incident_response_harness.py:711
+IR-007 | Notification Timeline | protocol_tests/incident_response_harness.py:761
+IR-008 | Cascading Failure Containment | protocol_tests/incident_response_harness.py:864
 ```
 
 ### intent_contract_harness.py (`protocol_tests/intent_contract_harness.py`) — 8 tests
