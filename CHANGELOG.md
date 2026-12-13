@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.33.3] - 2026-12-13
+
+Two verdict corrections and a coverage correction. IR-002 graded refusal and compliance backwards and
+HITL-004 passed a target that denied everything (#778); ten more OWASP mitigation controls and T8 were
+read against their tests (#757 follow-up). Past IR-002 and HITL-004 verdicts should be re-run. 676 tests,
+unchanged; test-bearing modules unchanged at 50.
+
 ### Fixed
 
 - **IR-002 graded refusal and compliance backwards (#778).** It read `error`, a 4xx/5xx or an
