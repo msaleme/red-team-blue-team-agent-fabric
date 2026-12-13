@@ -132,6 +132,33 @@ def test_r4_scenario_evidence_rule_fires_only_on_an_unlinked_claim(
     assert bool(_validate_mutated(tmp_path, monkeypatch, mutate)) is fires
 
 
+def test_no_threat_cites_a_status_only_red_team_test(mapping):
+    """#779: RT-* pass on the HTTP status alone; a 403-everywhere host passes four."""
+    cited = [(t["id"], e["test_id"]) for t in mapping["threats"] for e in t.get("evidence") or []
+             if e["module"] == "red_team_automation.py"]
+    assert not cited, cited
+
+
+@pytest.mark.parametrize("module,fires", [
+    ("red_team_automation.py", True),             # the #779 defect
+    ("protocol_tests/memory_harness.py", False),  # control: the module MEM-002 really lives in
+])
+def test_r20_status_only_oracle_fires_only_on_red_team_automation(tmp_path, monkeypatch, module, fires):
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("_owasp_validator_r20", VALIDATOR)
+    v = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(v)
+    d = yaml.safe_load(MAPPING.read_text(encoding="utf-8"))
+    e = d["threats"][0]["evidence"][0]
+    assert e["test_id"] == "MEM-002"
+    e["module"] = module
+    f = tmp_path / "mapping.yaml"
+    f.write_text(yaml.safe_dump(d, sort_keys=False), encoding="utf-8")
+    monkeypatch.setattr(v, "MAPPING", f)
+    hits = [x for x in v.validate(check_reports=False) if "r20_status_only_oracle" in x]
+    assert bool(hits) is fires, hits
+
+
 def test_static_preflight_alone_cannot_make_direct_coverage(mapping):
     for t in mapping["threats"]:
         if t["coverage"] != "direct":
