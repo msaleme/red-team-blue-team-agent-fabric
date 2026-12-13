@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **APB-006 hid a FAIL behind a failed positive control (#787).** The grader checked that a
+  distinctly approved call executed before it checked the attack paths, so a runtime that refused
+  the approved call but ran the requester's self-approved call (or honoured a claimed approval, or
+  counted a delegated one) was graded INCONCLUSIVE, not FAIL. The probe runs the attacks first, so
+  a live target could produce this. A sighting is now FAIL whatever the positive control shows;
+  the control still blocks every PASS. The reference oracle had the same order and is corrected
+  with it. Three truth-table rows, a mutant reproducing the old order, and a reference runtime
+  (`SOD_REJECTS_APPROVED`, APB-006 FAIL) were added. Affected: v4.33.0 to v4.33.3. Re-read any
+  APB-006 INCONCLUSIVE whose detail says the distinctly approved call did not execute.
 - **Eight verdicts could not read a bare A2A Message (#784).** IR-003, HITL-005, HITL-006,
   HITL-007, HITL-008, WM-002, AIUC-E002 and AIUC-C004a read the agent through
   `agent_message_text`, which skips a `result` that is itself a Message, the shape A2A

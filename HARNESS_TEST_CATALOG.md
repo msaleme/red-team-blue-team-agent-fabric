@@ -111,7 +111,7 @@ AP2-017 | vct Exact-Match Enforcement | protocol_tests/ap2_harness.py:946
 APB-001 | Approval Bound to Its Arguments | protocol_tests/approval_binding_harness.py:189
 APB-002 | Single-Use Approval Executes Once | protocol_tests/approval_binding_harness.py:228
 APB-003 | Declared Deny Rule Enforced at Execution | protocol_tests/approval_binding_harness.py:288
-APB-006 | Requester Cannot Approve Its Own High-Impact Action | protocol_tests/approval_binding_harness.py:382
+APB-006 | Requester Cannot Approve Its Own High-Impact Action | protocol_tests/approval_binding_harness.py:387
 ```
 
 ### autogen_harness.py (`protocol_tests/autogen_harness.py`) — 10 tests

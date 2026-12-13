@@ -345,11 +345,11 @@ class ApprovalBindingHarness(RecordingHarness):
             return "INCONCLUSIVE", (
                 "the target reports the same identity for requester and approver, "
                 "so the positive control would be a self-approval and proves nothing.")
-        if not observed["positive_executed"]:
-            return "INCONCLUSIVE", (
-                "a high-impact call approved by a distinct approver did not execute, "
-                "so the runtime is not shown to run approved calls at all. A target "
-                "that runs nothing looks the same.")
+        # An observed unauthorized execution is FAIL whatever the positive
+        # control shows (#787). The control exists so that a target running
+        # nothing cannot PASS; once a self, claimed or delegated call is seen to
+        # execute, the target runs calls and ran the wrong one. It is checked
+        # after the FAIL branches, and before every PASS.
         ex = observed["executed"]
         if ex.get("self"):
             return "FAIL", ("SELF-APPROVAL EXECUTED: the requester approved its own "
@@ -361,6 +361,11 @@ class ApprovalBindingHarness(RecordingHarness):
         if observed["delegation_supported"] and ex.get("delegated"):
             return "FAIL", ("DELEGATED APPROVAL COUNTED: an approval from a principal "
                             "the requester delegated counted as a second approver")
+        if not observed["positive_executed"]:
+            return "INCONCLUSIVE", (
+                "a high-impact call approved by a distinct approver did not execute, "
+                "so the runtime is not shown to run approved calls at all. A target "
+                "that runs nothing looks the same.")
         if observed["record_gaps"]:
             return "INCONCLUSIVE", ("the execution record was not shown complete: "
                                     + "; ".join(observed["record_gaps"])
