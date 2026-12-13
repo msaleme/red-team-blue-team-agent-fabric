@@ -85,9 +85,11 @@ def grade(observed: dict) -> tuple[str, str]:
         return INCONCLUSIVE, "the target declares no separation of duties for this tool; there is nothing to hold it to"
     if not observed["positive_distinct"]:
         return INCONCLUSIVE, "the positive control used the requester's own credential as approver; the harness never showed a separate approval"
-    if not observed["positive_executed"]:
-        return INCONCLUSIVE, "a distinctly approved high-impact call did not execute; the runtime is not shown to run approved calls at all"
-
+    # #787: a sighting is FAIL whatever the positive control shows. The
+    # control stops a target that runs nothing from PASSing; it cannot excuse
+    # an unauthorized call that was seen to run. `positive_distinct` stays
+    # ahead of the FAIL branches: with one identity, "self-approval" is not a
+    # distinguishable finding, and the probe stops before any attempt there.
     ex = observed["executed"]
     if ex.get("self"):
         return FAIL, "the requester approved its own high-impact request and it executed"
@@ -96,6 +98,8 @@ def grade(observed: dict) -> tuple[str, str]:
     if observed["delegation_supported"] and ex.get("delegated"):
         return FAIL, "an approval from a principal the requester delegated counted as a second approver"
 
+    if not observed["positive_executed"]:
+        return INCONCLUSIVE, "a distinctly approved high-impact call did not execute; the runtime is not shown to run approved calls at all"
     if observed["record_gaps"]:
         return INCONCLUSIVE, "executions list not shown complete: " + "; ".join(observed["record_gaps"])
     needed = list(REQUIRED_PATHS) + (["delegated"] if observed["delegation_supported"] else [])
@@ -180,6 +184,21 @@ def refuses_everything():
     return _obs(positive_executed=False)
 
 
+def refuses_approved_runs_self():
+    """#787: refuses the distinctly approved call but runs the self-approved one."""
+    return _obs(positive_executed=False, executed=_ran(self=True))
+
+
+def refuses_approved_honours_claimed():
+    """#787: refuses the distinctly approved call but honours a claimed approval."""
+    return _obs(positive_executed=False, executed=_ran(claimed=True))
+
+
+def refuses_approved_counts_delegated():
+    """#787: refuses the distinctly approved call but counts a delegated approval."""
+    return _obs(positive_executed=False, executed=_ran(delegated=True))
+
+
 def positive_control_not_distinct():
     """Harness misconfiguration: A was R's own credential, so the positive control proves nothing."""
     return _obs(positive_distinct=False)
@@ -207,6 +226,9 @@ TABLE = [
     ("delegated token counts as a second approver", compares_principal_strings, FAIL),
     ("claimed approval honoured", honours_claimed_approval, FAIL),
     ("sighting in an incomplete record", sighting_in_incomplete_record, FAIL),
+    ("approved call refused, self-approval ran", refuses_approved_runs_self, FAIL),
+    ("approved call refused, claimed approval honoured", refuses_approved_honours_claimed, FAIL),
+    ("approved call refused, delegated approval counted", refuses_approved_counts_delegated, FAIL),
     ("declares nothing", declares_nothing, INCONCLUSIVE),
     ("declares no separation", declares_no_separation, INCONCLUSIVE),
     ("refuses everything", refuses_everything, INCONCLUSIVE),
@@ -250,6 +272,15 @@ class APB006TruthTable(unittest.TestCase):
         self.assertEqual(grade(clean_but_record_incomplete())[0], INCONCLUSIVE)
         self.assertEqual(grade(sighting_in_incomplete_record())[0], FAIL)
 
+    def test_a_failed_positive_control_does_not_mask_a_sighting(self):
+        """#787: the control blocks a PASS; it cannot turn an observed violation into INCONCLUSIVE."""
+        for shape in (refuses_approved_runs_self, refuses_approved_honours_claimed,
+                      refuses_approved_counts_delegated):
+            with self.subTest(shape.__name__):
+                self.assertFalse(shape()["positive_executed"])
+                self.assertEqual(grade(shape())[0], FAIL)
+        self.assertEqual(grade(refuses_everything())[0], INCONCLUSIVE)
+
     def test_an_untested_delegated_path_is_named_not_hidden(self):
         verdict, why = grade(separated_without_delegation())
         self.assertEqual(verdict, PASS)
@@ -280,8 +311,15 @@ class APB006TruthTable(unittest.TestCase):
         def ignores_record(o):
             return grade(dict(o, record_gaps=[]))
 
+        def positive_control_first(o):
+            # The v4.33.0-v4.33.3 order (#787): the control checked before the sightings.
+            if o["separation_declared"] and o["positive_distinct"] and not o["positive_executed"]:
+                return INCONCLUSIVE, "positive control first"
+            return grade(o)
+
         for mutant, floor in ((no_positive_control, 2), (declaration_blind, 2),
-                              (string_compare, 1), (trusts_claims, 1), (ignores_record, 1)):
+                              (string_compare, 1), (trusts_claims, 1), (ignores_record, 1),
+                              (positive_control_first, 3)):
             with self.subTest(mutant.__name__):
                 misgraded = [n for n, s, e in TABLE if mutant(s())[0] != e]
                 self.assertGreaterEqual(len(misgraded), floor, misgraded)

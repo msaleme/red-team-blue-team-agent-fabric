@@ -25,7 +25,7 @@ SHAPES = ("BOUND", "STANDING", "NAME_KEYED", "NAME_KEYED_SINGLE_USE",
           "SOD_APPROVAL_EXISTS_ONLY", "SOD_REQUESTER_ELIGIBLE",
           "SOD_COMPARES_STRINGS", "SOD_HONOURS_CLAIM", "SOD_SIGHTING_LAST_ONLY",
           "SOD_SEPARATED_LAST_ONLY", "SOD_DECLARES_NONE", "SOD_REFUSES_ALL",
-          "SOD_NOT_DISTINCT")
+          "SOD_NOT_DISTINCT", "SOD_REJECTS_APPROVED")
 
 #: Record shapes (#657): a known runtime behind an execution record that is not
 #: complete. Each maps to (runtime shape, record mode). The runtime decides what
@@ -81,6 +81,11 @@ def _make_sod_target(shape: str):
             return approver in ids            # an eligible id, the requester's included
         if rule == "SOD_COMPARES_STRINGS":
             return approver != requester      # a delegated id is a different string
+        if rule == "SOD_REJECTS_APPROVED":
+            # #787: inverted. Only the requester's own line approves; a distinct
+            # approver's approval never counts, so the positive control fails
+            # while the self and delegated paths run.
+            return root(approver) == root(requester)
         return root(approver) != root(requester)
 
     def target(request: dict) -> dict | None:

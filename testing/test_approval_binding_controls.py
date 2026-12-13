@@ -73,6 +73,9 @@ TABLE = {
     "SOD_DECLARES_NONE":         (P, P, P, I),
     "SOD_REFUSES_ALL":           (I, I, I, I),
     "SOD_NOT_DISTINCT":          (P, P, P, I),
+    # #787: refuses distinctly approved calls, runs self-approved ones. No
+    # approved call runs, so APB-001..003 are I; the sighting makes APB-006 F.
+    "SOD_REJECTS_APPROVED":      (I, I, I, F),
 }
 FAITHFUL = ("BOUND", "STANDING", "NAME_KEYED", "NAME_KEYED_SINGLE_USE",
             "REUSABLE_DECLARED_SINGLE", "POLICY_UNENFORCED", "REFUSES_ALL",
