@@ -13,7 +13,7 @@ repository-code: "https://github.com/msaleme/red-team-blue-team-agent-fabric"
 url: "https://github.com/msaleme/red-team-blue-team-agent-fabric"
 repository-artifact: "https://pypi.org/project/agent-security-harness/"
 license: Apache-2.0
-date-released: "2026-12-11"
+date-released: "2026-12-13"
 keywords:
   - agent-security
   - mcp
