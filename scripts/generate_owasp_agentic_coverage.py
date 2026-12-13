@@ -244,6 +244,9 @@ def render(d: dict, view: str) -> str:
           "response-body leak check: "
           + ", ".join(f"`{x}`" for x in on["status_permissive_tests"]) +
           ". They are evidence about data leakage, not blocking, and back no direct verdict.")
+        if on.get("red_team_automation_not_cited"):
+            w("")
+            w(on["red_team_automation_not_cited"].strip())
         w("")
 
     if complete:

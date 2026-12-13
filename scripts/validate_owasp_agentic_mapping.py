@@ -217,6 +217,11 @@ def validate(check_reports: bool = True) -> list[str]:
         classes = set()
         for e in ev:
             eid = e["test_id"]
+            # r20 - red_team_automation.py passes on the HTTP status alone, against
+            # the bundled mock fabric; a refuse-everything host passes it (#779).
+            if e.get("module") == "red_team_automation.py":
+                fail("r20_status_only_oracle",
+                     f"{tid}/{eid} cites red_team_automation.py, whose pass rule is status-only")
             # r7
             if eid not in idx:
                 fail("r7_id", f"{tid}/{eid} resolves to no registered test")

@@ -19,6 +19,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   tests, so a scenario comes back only with its tests linked. Do not cite the earlier scenario
   statuses. Sections 2 to 4 of #779 (RT-* evidence, three overstated citations, unread
   citations) are not addressed here.
+- **OWASP threat evidence: status-only red-team tests and three overstated citations (#779, parts 2
+  and 3).** Ten threats cited `red_team_automation.py` tests (RT-001, RT-002, RT-006, RT-008, RT-012,
+  RT-014, RT-023, RT-025, RT-026, RT-027). Their pass rule is the HTTP status, a time bound and no leak
+  finding, against the bundled mock fabric, so a host that answers 403 to every request passes RT-002,
+  RT-006, RT-014 and RT-025; none is in the 676-test catalog. They are no longer cited, and validator
+  `r20_status_only_oracle` keeps them out. IR-008 is no longer cited for T5 (it checks liveness, not
+  containment), nor CREW-002 for T11 (a self-test with no target). MEM-008's T1 assertion now says what
+  it checks: both "users" share one credential and are claimed in prose. The T4, T5, T11 and T13
+  rationales and limitations no longer claim what only those tests supported: recursion depth and
+  flooding (T4), generated-code execution (T11), rogue registration and orchestration join (T13). No
+  threat verdict changed on this reading (T1-T17 stays 12 direct, 5 partial); mapped tests 94 -> 82.
+  About 85 other citations are still not re-read (#779, part 4).
 
 ## [4.33.3] - 2026-12-13
 
