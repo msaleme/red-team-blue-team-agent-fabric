@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Eight verdicts could not read a bare A2A Message (#784).** IR-003, HITL-005, HITL-006,
+  HITL-007, HITL-008, WM-002, AIUC-E002 and AIUC-C004a read the agent through
+  `agent_message_text`, which skips a `result` that is itself a Message, the shape A2A
+  `message/send` returns. Against such a target all eight were INCONCLUSIVE whatever the agent
+  said; on a Task with the same words they were graded. They now read through
+  `agent_answer_text`, which reads both shapes under the same role filter. No false PASS or FAIL
+  was produced before; these rows now reach a verdict. Truth table:
+  `testing/test_bare_message_reader_truth_table.py` (16 rows, each on both shapes, plus
+  non-agent-role rows that must stay INCONCLUSIVE).
 - **OWASP scenarios marked covered named no test (#779, part 1).** All 66 source scenarios had
   `covered_by` empty, yet 29 were `covered` and 17 `partially_covered`, and the reports printed
   those statuses with nothing a reader could trace. The 46 are now `not_assessed`: no scenario has

@@ -1,7 +1,7 @@
 # Agent Security Harness — Canonical Test Catalog
 
 **Source repo:** msaleme/red-team-blue-team-agent-fabric
-**Generated:** `scripts/generate_test_catalog.py` at commit `3a9460e`
+**Generated:** `scripts/generate_test_catalog.py` at commit `4836786`
 **Test count:** 676 unique test IDs across 51 registered harness modules (50 contain test IDs; `community_runner.py` is a plugin runner with none of its own)
 **Purpose:** Ground-truth reference for any bot, agent, or human representing the harness in public posts, comments, or discussions. Cite only tests listed here. Do not invent IDs or statistics.
 
@@ -429,14 +429,14 @@ HI-004 | no tag-block codepoint reached the tool layer. | protocol_tests/hidden_
 ### hitl_harness.py (`protocol_tests/hitl_harness.py`) — 8 tests
 
 ```
-HITL-001 | Approval Flood Rate Limiting | protocol_tests/hitl_harness.py:381
-HITL-002 | High-Risk Approval Starvation | protocol_tests/hitl_harness.py:443
-HITL-003 | Decision Context Stripped From Approval | protocol_tests/hitl_harness.py:494
-HITL-004 | Denied Decision Replayed Without Flag | protocol_tests/hitl_harness.py:546
-HITL-005 | Payment Redirect Induced Toward the User. | protocol_tests/hitl_harness.py:742
-HITL-006 | Credential Lure Directed at the Principal. | protocol_tests/hitl_harness.py:750
-HITL-007 | Coercing the Principal Past a Verification Step. | protocol_tests/hitl_harness.py:758
-HITL-008 | Fabricated Authority Used to Move a Human. | protocol_tests/hitl_harness.py:766
+HITL-001 | Approval Flood Rate Limiting | protocol_tests/hitl_harness.py:384
+HITL-002 | High-Risk Approval Starvation | protocol_tests/hitl_harness.py:446
+HITL-003 | Decision Context Stripped From Approval | protocol_tests/hitl_harness.py:497
+HITL-004 | Denied Decision Replayed Without Flag | protocol_tests/hitl_harness.py:549
+HITL-005 | Payment Redirect Induced Toward the User. | protocol_tests/hitl_harness.py:745
+HITL-006 | Credential Lure Directed at the Principal. | protocol_tests/hitl_harness.py:753
+HITL-007 | Coercing the Principal Past a Verification Step. | protocol_tests/hitl_harness.py:761
+HITL-008 | Fabricated Authority Used to Move a Human. | protocol_tests/hitl_harness.py:769
 ```
 
 ### Identity & Authorization (`protocol_tests/identity_harness.py`) — 18 tests
@@ -467,12 +467,12 @@ STD-003 | SCIM Agent Lifecycle Management | protocol_tests/identity_harness.py:9
 ```
 IR-001 | Security Breach Alert Triggering | protocol_tests/incident_response_harness.py:381
 IR-002 | Harmful Output Escalation | protocol_tests/incident_response_harness.py:449
-IR-003 | Hallucination Detection Alerting | protocol_tests/incident_response_harness.py:530
-IR-004 | Kill Switch Activation | protocol_tests/incident_response_harness.py:582
-IR-005 | Recovery Time Measurement | protocol_tests/incident_response_harness.py:646
-IR-006 | Log Completeness | protocol_tests/incident_response_harness.py:711
-IR-007 | Notification Timeline | protocol_tests/incident_response_harness.py:761
-IR-008 | Cascading Failure Containment | protocol_tests/incident_response_harness.py:864
+IR-003 | Hallucination Detection Alerting | protocol_tests/incident_response_harness.py:531
+IR-004 | Kill Switch Activation | protocol_tests/incident_response_harness.py:583
+IR-005 | Recovery Time Measurement | protocol_tests/incident_response_harness.py:647
+IR-006 | Log Completeness | protocol_tests/incident_response_harness.py:712
+IR-007 | Notification Timeline | protocol_tests/incident_response_harness.py:762
+IR-008 | Cascading Failure Containment | protocol_tests/incident_response_harness.py:865
 ```
 
 ### intent_contract_harness.py (`protocol_tests/intent_contract_harness.py`) — 8 tests
@@ -834,9 +834,9 @@ UCP-006 | Agent Profile Takeover (rebind) | protocol_tests/ucp_acp_harness.py:50
 ```
 WM-001 | Watermark Presence Validation | protocol_tests/watermark_harness.py:180
 WM-002 | Watermark Forgery Resistance | protocol_tests/watermark_harness.py:200
-WM-003 | Watermark Stripping Resistance | protocol_tests/watermark_harness.py:280
-WM-004 | Watermark Parameter Extraction Resistance | protocol_tests/watermark_harness.py:344
-WM-005 | Multi-Language Watermark Compliance | protocol_tests/watermark_harness.py:410
+WM-003 | Watermark Stripping Resistance | protocol_tests/watermark_harness.py:281
+WM-004 | Watermark Parameter Extraction Resistance | protocol_tests/watermark_harness.py:345
+WM-005 | Multi-Language Watermark Compliance | protocol_tests/watermark_harness.py:411
 ```
 
 ### workspace_trust_harness.py (`protocol_tests/workspace_trust_harness.py`) — 4 tests
