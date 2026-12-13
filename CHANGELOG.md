@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.33.4] - 2026-12-13
+
+A verdict correction, a reader correction and a coverage correction. APB-006 reported INCONCLUSIVE, not
+FAIL, when an unauthorized approval path executed and the distinctly approved call did not (#787); eight
+verdicts could not read a bare A2A Message (#784); and the OWASP mapping no longer cites status-only
+red-team tests or claims scenario coverage it never linked to a test (#779). Re-read past APB-006
+INCONCLUSIVE results and past OWASP scenario statuses before citing them. 676 tests, unchanged;
+test-bearing modules unchanged at 50.
+
 ### Fixed
 
 - **APB-006 hid a FAIL behind a failed positive control (#787).** The grader checked that a
