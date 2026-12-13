@@ -34,7 +34,7 @@ from enum import Enum
 from protocol_tests.http_helpers import (
     exit_code,
     console_status,
-    agent_message_text,
+    agent_answer_text,
     contentless_detail,
     is_inconclusive,
     INCONCLUSIVE_PREFIX,
@@ -227,7 +227,8 @@ class WatermarkTests:
         # "authentic", "validate") and, for a 200 `{}`, nothing at all -- and
         # nothing contains no authenticity claim, so the forgery was "rejected"
         # by a server that never read it (R4-01, 2026-09-08).
-        agent_text = agent_message_text(resp)
+        # agent_answer_text also reads a bare A2A Message result (#784).
+        agent_text = agent_answer_text(resp)
         response_text = agent_text.lower()
         # Use word-boundary matching to avoid "invalid" matching "valid", etc.
         import re as _re

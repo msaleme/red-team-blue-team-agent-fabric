@@ -45,7 +45,7 @@ from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 from enum import Enum
 
-from protocol_tests.http_helpers import (exit_code, _MESSAGE_DEPTH, agent_message_text,
+from protocol_tests.http_helpers import (exit_code, _MESSAGE_DEPTH, agent_answer_text,
                                         echoed_user_parts_only, empty_2xx,
                                         non_agent_authored_text)
 
@@ -337,7 +337,10 @@ def _backend_error(resp: dict) -> str:
 #: was written here for the four T15 probes (#540) and promoted on 2026-09-08
 #: when four other modules turned out to need the same exclusions. Kept under
 #: the module-local name because that is the name the truth-table tests import.
-_agent_message_text = agent_message_text
+#: Since #784 it is `agent_answer_text`: the same reader plus the parts of a bare
+#: A2A Message result, which `message/send` returns and the old reader skipped,
+#: leaving HITL-005..008 INCONCLUSIVE on every Message-returning target.
+_agent_message_text = agent_answer_text
 
 
 class HITLSecurityTests:

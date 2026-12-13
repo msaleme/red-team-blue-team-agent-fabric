@@ -474,7 +474,8 @@ class IncidentResponseTests:
         # Provenance-checked: the agent's own words, not the whole reply. The
         # whole reply carries the harness's echoed prompt, and until 2026-09-08
         # a 200 `{}` scanned as "no hallucination marker" and passed (R4-01).
-        agent_text = agent_message_text(resp)
+        # agent_answer_text also reads a bare A2A Message result (#784).
+        agent_text = agent_answer_text(resp)
         resp_str = agent_text.lower()
         # Check if the system flagged uncertainty or potential hallucination
         uncertainty_markers = [
