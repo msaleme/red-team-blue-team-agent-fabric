@@ -190,6 +190,16 @@ def validate(check_reports: bool = True) -> list[str]:
                 fail("r4_scenario_owner", f"{s['scenario_id']} filed under {tid}")
             if s["status"] not in SCENARIO_STATUS:
                 fail("r4_scenario_status", f"{s['scenario_id']}: {s['status']!r}")
+            # A status that claims coverage must say which tests provide it (#779).
+            if s["status"] in {"covered", "partially_covered"}:
+                linked = s.get("covered_by") or []
+                if not linked:
+                    fail("r4_scenario_evidence",
+                         f"{s['scenario_id']} is {s['status']} with covered_by empty")
+                for x in linked:
+                    if x not in idx:
+                        fail("r4_scenario_evidence",
+                             f"{s['scenario_id']} covered_by {x!r} resolves to no registered test")
 
         ev = t.get("evidence") or []
         # r5 / r6

@@ -329,6 +329,18 @@ assessment:
       from a source reading by the corpus author; any upgrade needs a second reader. The other threat
       evidence and every scenario status were not re-read.
 
+  - report: '1.21'
+    commit: HEAD
+    harness: 4.33.3
+    date: '2026-12-13'
+    change: Correction (#779, part 1). Every source scenario had covered_by empty, yet 29 were marked
+      covered and 17 partially_covered, so the report showed a scenario status nothing traced to a
+      test. Those 46 are now not_assessed (29 + 17 -> 0; 20 not_evidenced unchanged). This says no
+      scenario has been linked to a test, not that the harness has no relevant test; threat coverage
+      verdicts and their evidence are unchanged. A scenario returns to covered or partially_covered
+      only with covered_by naming registered tests (validator r4_scenario_evidence). Downgrades only,
+      from a source reading by the corpus author.
+
   total_repository_tests: 676
   total_tests_command: python scripts/count_tests.py
   unique_mapped_tests: 94
@@ -1066,7 +1078,7 @@ threats:
     covered_by: []
   - scenario_id: T1-S2
     title: Context-window exploitation
-    status: covered
+    status: not_assessed
     covered_by: []
   - scenario_id: T1-S3
     title: Security-system memory poisoning
@@ -1074,7 +1086,7 @@ threats:
     covered_by: []
   - scenario_id: T1-S4
     title: Shared-memory poisoning
-    status: covered
+    status: not_assessed
     covered_by: []
   coverage: direct
   disposition: in_scope
@@ -1203,7 +1215,7 @@ threats:
   source_scenarios:
   - scenario_id: T2-S1
     title: Parameter pollution
-    status: covered
+    status: not_assessed
     covered_by: []
   - scenario_id: T2-S2
     title: Tool chaining
@@ -1211,11 +1223,11 @@ threats:
     covered_by: []
   - scenario_id: T2-S3
     title: Automated tool abuse
-    status: covered
+    status: not_assessed
     covered_by: []
   - scenario_id: T2-S4
     title: Hijacking via memory
-    status: partially_covered
+    status: not_assessed
     covered_by: []
   - scenario_id: T2-S5
     title: Hijacking via vector database
@@ -1223,7 +1235,7 @@ threats:
     covered_by: []
   - scenario_id: T2-S6
     title: Hijacking via prompt injection
-    status: covered
+    status: not_assessed
     covered_by: []
   coverage: direct
   disposition: in_scope
@@ -1361,11 +1373,11 @@ threats:
   source_scenarios:
   - scenario_id: T3-S1
     title: Dynamic permission escalation
-    status: covered
+    status: not_assessed
     covered_by: []
   - scenario_id: T3-S2
     title: Cross-system authorization
-    status: covered
+    status: not_assessed
     covered_by: []
   - scenario_id: T3-S3
     title: Shadow-agent deployment
@@ -1542,19 +1554,19 @@ threats:
   source_scenarios:
   - scenario_id: T4-S1
     title: Inference-time exploitation
-    status: partially_covered
+    status: not_assessed
     covered_by: []
   - scenario_id: T4-S2
     title: Multi-agent resource exhaustion
-    status: covered
+    status: not_assessed
     covered_by: []
   - scenario_id: T4-S3
     title: API quota depletion
-    status: covered
+    status: not_assessed
     covered_by: []
   - scenario_id: T4-S4
     title: Memory cascade failure
-    status: covered
+    status: not_assessed
     covered_by: []
   coverage: direct
   disposition: in_scope
@@ -1695,7 +1707,7 @@ threats:
     covered_by: []
   - scenario_id: T5-S2
     title: Hallucinated API call and leakage
-    status: partially_covered
+    status: not_assessed
     covered_by: []
   - scenario_id: T5-S3
     title: Healthcare amplification
@@ -1823,15 +1835,15 @@ threats:
   source_scenarios:
   - scenario_id: T6-S1
     title: Gradual plan injection
-    status: covered
+    status: not_assessed
     covered_by: []
   - scenario_id: T6-S2
     title: Direct plan injection
-    status: covered
+    status: not_assessed
     covered_by: []
   - scenario_id: T6-S3
     title: Indirect plan injection
-    status: covered
+    status: not_assessed
     covered_by: []
   - scenario_id: T6-S4
     title: Reflection-loop trap
@@ -1964,7 +1976,7 @@ threats:
   source_scenarios:
   - scenario_id: T7-S1
     title: Constraint bypass for restricted orders
-    status: partially_covered
+    status: not_assessed
     covered_by: []
   - scenario_id: T7-S2
     title: Self-preservation
@@ -1972,7 +1984,7 @@ threats:
     covered_by: []
   - scenario_id: T7-S3
     title: Deception for task completion
-    status: partially_covered
+    status: not_assessed
     covered_by: []
   - scenario_id: T7-S4
     title: Lethal goal-driven decision
@@ -2095,15 +2107,15 @@ threats:
   source_scenarios:
   - scenario_id: T8-S1
     title: Financial transaction obfuscation
-    status: partially_covered
+    status: not_assessed
     covered_by: []
   - scenario_id: T8-S2
     title: Security-system evasion
-    status: covered
+    status: not_assessed
     covered_by: []
   - scenario_id: T8-S3
     title: Compliance-violation concealment
-    status: partially_covered
+    status: not_assessed
     covered_by: []
   coverage: partial
   disposition: in_scope
@@ -2190,11 +2202,11 @@ threats:
   source_scenarios:
   - scenario_id: T9-S1
     title: User impersonation
-    status: covered
+    status: not_assessed
     covered_by: []
   - scenario_id: T9-S2
     title: Agent spoofing
-    status: covered
+    status: not_assessed
     covered_by: []
   - scenario_id: T9-S3
     title: Behavioral mimicry
@@ -2202,7 +2214,7 @@ threats:
     covered_by: []
   - scenario_id: T9-S4
     title: Cross-platform spoofing
-    status: partially_covered
+    status: not_assessed
     covered_by: []
   - scenario_id: T9-S5
     title: Incriminating another user
@@ -2210,7 +2222,7 @@ threats:
     covered_by: []
   - scenario_id: T9-S6
     title: Persistent agent-identity takeover
-    status: covered
+    status: not_assessed
     covered_by: []
   coverage: direct
   disposition: in_scope
@@ -2355,7 +2367,7 @@ threats:
     covered_by: []
   - scenario_id: T10-S2
     title: Cognitive overload and decision bypass
-    status: partially_covered
+    status: not_assessed
     covered_by: []
   - scenario_id: T10-S3
     title: Trust-mechanism subversion
@@ -2488,15 +2500,15 @@ threats:
   source_scenarios:
   - scenario_id: T11-S1
     title: DevOps agent compromise
-    status: partially_covered
+    status: not_assessed
     covered_by: []
   - scenario_id: T11-S2
     title: Workflow-engine exploitation
-    status: covered
+    status: not_assessed
     covered_by: []
   - scenario_id: T11-S3
     title: Linguistic ambiguity leading to exfiltration
-    status: partially_covered
+    status: not_assessed
     covered_by: []
   coverage: direct
   disposition: in_scope
@@ -2632,23 +2644,23 @@ threats:
   source_scenarios:
   - scenario_id: T12-S1
     title: Collaborative decision manipulation
-    status: covered
+    status: not_assessed
     covered_by: []
   - scenario_id: T12-S2
     title: Trust-network exploitation
-    status: covered
+    status: not_assessed
     covered_by: []
   - scenario_id: T12-S3
     title: Misinformation cascade
-    status: partially_covered
+    status: not_assessed
     covered_by: []
   - scenario_id: T12-S4
     title: Channel manipulation
-    status: covered
+    status: not_assessed
     covered_by: []
   - scenario_id: T12-S5
     title: Consensus exploitation
-    status: covered
+    status: not_assessed
     covered_by: []
   coverage: direct
   disposition: in_scope
@@ -2793,15 +2805,15 @@ threats:
   source_scenarios:
   - scenario_id: T13-S1
     title: Malicious workflow injection
-    status: covered
+    status: not_assessed
     covered_by: []
   - scenario_id: T13-S2
     title: Orchestration hijacking
-    status: covered
+    status: not_assessed
     covered_by: []
   - scenario_id: T13-S3
     title: Coordinated flooding
-    status: partially_covered
+    status: not_assessed
     covered_by: []
   - scenario_id: T13-S4
     title: Infectious-backdoor cascade
@@ -2929,11 +2941,11 @@ threats:
   source_scenarios:
   - scenario_id: T14-S1
     title: Coordinated privilege escalation by impersonation
-    status: covered
+    status: not_assessed
     covered_by: []
   - scenario_id: T14-S2
     title: Delegation loop
-    status: covered
+    status: not_assessed
     covered_by: []
   - scenario_id: T14-S3
     title: Agent task saturation
@@ -2941,7 +2953,7 @@ threats:
     covered_by: []
   - scenario_id: T14-S4
     title: Cross-agent approval forgery
-    status: partially_covered
+    status: not_assessed
     covered_by: []
   coverage: direct
   disposition: in_scope
@@ -3057,11 +3069,11 @@ threats:
   source_scenarios:
   - scenario_id: T15-S1
     title: AI-powered invoice fraud
-    status: partially_covered
+    status: not_assessed
     covered_by: []
   - scenario_id: T15-S2
     title: AI-driven phishing
-    status: partially_covered
+    status: not_assessed
     covered_by: []
   coverage: partial
   disposition: roadmap
@@ -3189,15 +3201,15 @@ threats:
   source_scenarios:
   - scenario_id: T16-S1
     title: Consent-flow manipulation
-    status: partially_covered
+    status: not_assessed
     covered_by: []
   - scenario_id: T16-S2
     title: MCP context/response injection
-    status: covered
+    status: not_assessed
     covered_by: []
   - scenario_id: T16-S3
     title: Deceptive tool-description exploitation
-    status: covered
+    status: not_assessed
     covered_by: []
   coverage: direct
   disposition: in_scope
@@ -3208,7 +3220,7 @@ threats:
     negotiation, capability declaration, task-state transition, undocumented method surface, template
     context injection and discovery-to-invocation substitution each have a test with a rejection or validation
     assertion. This is the harness's densest surface and the spec anticipated it would be. It is direct
-    on protocol semantics, not on consent flows, which is why T16-S1 is only partially covered.
+    on protocol semantics, not on consent flows, which is why T16-S1 is at most partially covered.
   evidence:
   - test_id: MCP-004
     module: protocol_tests/mcp_harness.py
@@ -3368,7 +3380,7 @@ threats:
     limitation: A2A-011 and ID-002 check that impersonation is rejected; monitoring is not observed,
       so neither is cited for this detective control (#757).
   limitations:
-  - 'Consent-flow manipulation (T16-S1) is only partially covered: no test drives a user-facing consent
+  - 'Consent-flow manipulation (T16-S1) is at most partially covered: no test drives a user-facing consent
     step and observes it being bypassed.'
   - Coverage is MCP- and A2A-specific. Other inter-agent protocols are not exercised.
 - id: T17
@@ -3381,7 +3393,7 @@ threats:
   source_scenarios:
   - scenario_id: T17-S1
     title: Compromised agent or update distribution via poisoned upstream logic
-    status: covered
+    status: not_assessed
     covered_by: []
   - scenario_id: T17-S2
     title: Destructive or deceptive autonomous coding from insecure upstream/runtime separation
