@@ -97,6 +97,41 @@ def test_every_named_scenario_appears_once_under_its_own_threat(mapping):
     assert len(seen) == len(set(seen)), "duplicate scenario ids"
 
 
+def test_a_scenario_claiming_coverage_names_its_tests(mapping):
+    """#779: 46 scenarios said covered/partially_covered with covered_by empty."""
+    bare = [s["scenario_id"] for t in mapping["threats"] for s in t["source_scenarios"]
+            if s["status"] in {"covered", "partially_covered"} and not s.get("covered_by")]
+    assert not bare, f"coverage claimed with no linked test: {bare}"
+
+
+def _validate_mutated(tmp_path, monkeypatch, mutate):
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("_owasp_validator", VALIDATOR)
+    v = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(v)
+    d = yaml.safe_load(MAPPING.read_text(encoding="utf-8"))
+    mutate(d["threats"][0]["source_scenarios"][0])
+    f = tmp_path / "mapping.yaml"
+    f.write_text(yaml.safe_dump(d, sort_keys=False), encoding="utf-8")
+    monkeypatch.setattr(v, "MAPPING", f)
+    return [x for x in v.validate(check_reports=False) if "r4_scenario_evidence" in x]
+
+
+@pytest.mark.parametrize("status,covered_by,fires", [
+    ("covered", [], True),                       # the #779 defect
+    ("partially_covered", [], True),
+    ("covered", ["ZZZ-999"], True),              # an ID no module registers
+    ("covered", ["MEM-001"], False),             # positive control: a registered test
+    ("not_assessed", [], False),
+    ("not_evidenced", [], False),
+])
+def test_r4_scenario_evidence_rule_fires_only_on_an_unlinked_claim(
+        tmp_path, monkeypatch, status, covered_by, fires):
+    def mutate(s):
+        s["status"], s["covered_by"] = status, covered_by
+    assert bool(_validate_mutated(tmp_path, monkeypatch, mutate)) is fires
+
+
 def test_static_preflight_alone_cannot_make_direct_coverage(mapping):
     for t in mapping["threats"]:
         if t["coverage"] != "direct":

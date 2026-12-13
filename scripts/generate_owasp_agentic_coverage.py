@@ -69,7 +69,12 @@ def _summary(text: str, limit: int = 165) -> str:
 def _scen_counts(t: dict) -> str:
     sc = collections.Counter(s["status"] for s in t.get("source_scenarios") or [])
     total = sum(sc.values())
-    return f"{sc['covered']}/{total} covered" if total else "—"
+    if not total:
+        return "—"
+    out = f"{sc['covered']}/{total} covered"
+    # #779: not_assessed means no scenario was traced to a test, which is not
+    # the same claim as "not covered"; say so where the count is read.
+    return out + (f", {sc['not_assessed']} not assessed" if sc["not_assessed"] else "")
 
 
 def render(d: dict, view: str) -> str:

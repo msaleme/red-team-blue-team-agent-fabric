@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **OWASP scenarios marked covered named no test (#779, part 1).** All 66 source scenarios had
+  `covered_by` empty, yet 29 were `covered` and 17 `partially_covered`, and the reports printed
+  those statuses with nothing a reader could trace. The 46 are now `not_assessed`: no scenario has
+  been linked to a test. That is not a finding that the harness lacks a relevant test, and threat
+  coverage verdicts and their evidence are unchanged (T1-T17 stays 12 direct, 5 partial). The
+  summary column now reads, for example, "0/4 covered, 2 not assessed". The validator adds
+  `r4_scenario_evidence`: `covered` or `partially_covered` needs `covered_by` naming registered
+  tests, so a scenario comes back only with its tests linked. Do not cite the earlier scenario
+  statuses. Sections 2 to 4 of #779 (RT-* evidence, three overstated citations, unread
+  citations) are not addressed here.
+
 ## [4.33.3] - 2026-12-13
 
 Two verdict corrections and a coverage correction. IR-002 graded refusal and compliance backwards and

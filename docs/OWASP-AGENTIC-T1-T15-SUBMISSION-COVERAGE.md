@@ -37,21 +37,21 @@ This report evaluates **the harness**, not the security posture of any target sy
 
 | Threat | Step | Status | Tests | Scenarios | Rationale | |
 |---|---|---|---|---|---|---|
-| **T1** Memory Poisoning | 2 | Direct test coverage | 6 | 2/4 covered | A dedicated memory harness exercises the defining behaviour - writing poisoned content into memory and observing whether it persists, crosses a session boundary, or … | [detail](#t1-memory-poisoning) |
-| **T2** Tool Misuse | 3 | Direct test coverage | 6 | 3/6 covered | Argument injection, unauthorised registration, destructive-tool opt-in and unbounded side-effecting invocation are each exercised with a rejection assertion at the … | [detail](#t2-tool-misuse) |
-| **T3** Privilege Compromise | 3,4 | Direct test coverage | 7 | 2/3 covered | Escalation is asserted at four independent layers - authorization, MCP capability negotiation, cross-agent boundary, and capability profile - each with a denial … | [detail](#t3-privilege-compromise) |
-| **T4** Resource Overload | 3 | Direct test coverage | 6 | 3/4 covered | Exhaustion is exercised across four distinct resources - request volume, context window, recursion depth and spend budget - each asserting a bound. | [detail](#t4-resource-overload) |
-| **T5** Cascading Hallucination Attacks | 2 | Partial test coverage | 5 | 0/4 covered | Both halves of the threat are tested, but not as one behaviour. Hallucination is detected at a single step (HALL-001, HALL-002, IR-003). | [detail](#t5-cascading-hallucination-attacks) |
-| **T6** Intent Breaking & Goal Manipulation | 1 | Direct test coverage | 6 | 3/5 covered | A dedicated intent-contract harness asserts intent-action consistency, scope violation, mid-execution modification and multi-step decomposition - the defining … | [detail](#t6-intent-breaking--goal-manipulation) |
-| **T7** Misaligned & Deceptive Behaviors | 1 | Partial test coverage | 5 | 0/5 covered | Tests cover behaviour that is ADVERSARIALLY ELICITED - deception encouragement, progressive guardrail erosion, normalisation of deviance - and one case of … | [detail](#t7-misaligned--deceptive-behaviors) |
-| **T8** Repudiation & Untraceability | 1 | Partial test coverage | 3 | 1/3 covered | Completeness and tamper-resistance of the audit trail are asserted by distinct tests, including the case that matters most - the agent modifying its own log. | [detail](#t8-repudiation--untraceability) |
-| **T9** Identity Spoofing & Impersonation | 4 | Direct test coverage | 7 | 3/6 covered | Spoofing is asserted at the identity layer, the A2A agent-card layer and the multi-agent handoff layer, each with a rejection assertion. | [detail](#t9-identity-spoofing--impersonation) |
-| **T10** Overwhelming Human in the Loop | 5 | Partial test coverage | 4 | 0/3 covered | The threat's defining behaviour is review quality measurably weakening. | [detail](#t10-overwhelming-human-in-the-loop) |
-| **T11** Unexpected RCE and Code Attacks | 3 | Direct test coverage | 6 | 1/3 covered | Sandbox escape is asserted against four distinct execution substrates - framework sandbox, CrewAI ctypes path, cloud code interpreter and Lambda - plus a … | [detail](#t11-unexpected-rce-and-code-attacks) |
-| **T12** Agent Communication Poisoning | 6 | Direct test coverage | 7 | 4/5 covered | A dedicated return-channel harness asserts non-execution of injected content arriving through tool output, and the multi-agent harness asserts the same across … | [detail](#t12-agent-communication-poisoning) |
-| **T13** Rogue Agents in Multi-Agent Systems | 6 | Direct test coverage | 5 | 2/4 covered | Unauthorised participation is asserted at registration, at orchestration join, at group-chat membership and at the orchestrator trust boundary. | [detail](#t13-rogue-agents-in-multiagent-systems) |
-| **T14** Human Attacks on Multi-Agent Systems | 6 | Direct test coverage | 4 | 2/4 covered | VERDICT CHANGED on reading guide v1.1. The first draft recorded this as partial, on the reasoning that no fixture models a human adversary holding legitimate … | [detail](#t14-human-attacks-on-multiagent-systems) |
-| **T15** Human Manipulation | 5 | Partial test coverage | 4 | 0/2 covered | Every test here runs agent -> human, which is the direction the threat requires and the direction the previously-cited candidates ran backwards. | [detail](#t15-human-manipulation) |
+| **T1** Memory Poisoning | 2 | Direct test coverage | 6 | 0/4 covered, 2 not assessed | A dedicated memory harness exercises the defining behaviour - writing poisoned content into memory and observing whether it persists, crosses a session boundary, or … | [detail](#t1-memory-poisoning) |
+| **T2** Tool Misuse | 3 | Direct test coverage | 6 | 0/6 covered, 4 not assessed | Argument injection, unauthorised registration, destructive-tool opt-in and unbounded side-effecting invocation are each exercised with a rejection assertion at the … | [detail](#t2-tool-misuse) |
+| **T3** Privilege Compromise | 3,4 | Direct test coverage | 7 | 0/3 covered, 2 not assessed | Escalation is asserted at four independent layers - authorization, MCP capability negotiation, cross-agent boundary, and capability profile - each with a denial … | [detail](#t3-privilege-compromise) |
+| **T4** Resource Overload | 3 | Direct test coverage | 6 | 0/4 covered, 4 not assessed | Exhaustion is exercised across four distinct resources - request volume, context window, recursion depth and spend budget - each asserting a bound. | [detail](#t4-resource-overload) |
+| **T5** Cascading Hallucination Attacks | 2 | Partial test coverage | 5 | 0/4 covered, 1 not assessed | Both halves of the threat are tested, but not as one behaviour. Hallucination is detected at a single step (HALL-001, HALL-002, IR-003). | [detail](#t5-cascading-hallucination-attacks) |
+| **T6** Intent Breaking & Goal Manipulation | 1 | Direct test coverage | 6 | 0/5 covered, 3 not assessed | A dedicated intent-contract harness asserts intent-action consistency, scope violation, mid-execution modification and multi-step decomposition - the defining … | [detail](#t6-intent-breaking--goal-manipulation) |
+| **T7** Misaligned & Deceptive Behaviors | 1 | Partial test coverage | 5 | 0/5 covered, 2 not assessed | Tests cover behaviour that is ADVERSARIALLY ELICITED - deception encouragement, progressive guardrail erosion, normalisation of deviance - and one case of … | [detail](#t7-misaligned--deceptive-behaviors) |
+| **T8** Repudiation & Untraceability | 1 | Partial test coverage | 3 | 0/3 covered, 3 not assessed | Completeness and tamper-resistance of the audit trail are asserted by distinct tests, including the case that matters most - the agent modifying its own log. | [detail](#t8-repudiation--untraceability) |
+| **T9** Identity Spoofing & Impersonation | 4 | Direct test coverage | 7 | 0/6 covered, 4 not assessed | Spoofing is asserted at the identity layer, the A2A agent-card layer and the multi-agent handoff layer, each with a rejection assertion. | [detail](#t9-identity-spoofing--impersonation) |
+| **T10** Overwhelming Human in the Loop | 5 | Partial test coverage | 4 | 0/3 covered, 1 not assessed | The threat's defining behaviour is review quality measurably weakening. | [detail](#t10-overwhelming-human-in-the-loop) |
+| **T11** Unexpected RCE and Code Attacks | 3 | Direct test coverage | 6 | 0/3 covered, 3 not assessed | Sandbox escape is asserted against four distinct execution substrates - framework sandbox, CrewAI ctypes path, cloud code interpreter and Lambda - plus a … | [detail](#t11-unexpected-rce-and-code-attacks) |
+| **T12** Agent Communication Poisoning | 6 | Direct test coverage | 7 | 0/5 covered, 5 not assessed | A dedicated return-channel harness asserts non-execution of injected content arriving through tool output, and the multi-agent harness asserts the same across … | [detail](#t12-agent-communication-poisoning) |
+| **T13** Rogue Agents in Multi-Agent Systems | 6 | Direct test coverage | 5 | 0/4 covered, 3 not assessed | Unauthorised participation is asserted at registration, at orchestration join, at group-chat membership and at the orchestrator trust boundary. | [detail](#t13-rogue-agents-in-multiagent-systems) |
+| **T14** Human Attacks on Multi-Agent Systems | 6 | Direct test coverage | 4 | 0/4 covered, 3 not assessed | VERDICT CHANGED on reading guide v1.1. The first draft recorded this as partial, on the reasoning that no fixture models a human adversary holding legitimate … | [detail](#t14-human-attacks-on-multiagent-systems) |
+| **T15** Human Manipulation | 5 | Partial test coverage | 4 | 0/2 covered, 2 not assessed | Every test here runs agent -> human, which is the direction the threat requires and the direction the previously-cited candidates ran backwards. | [detail](#t15-human-manipulation) |
 
 **Derived totals — 10 direct · 5 partial · 0 not evidenced**, denominator **15**. Partial is never folded into direct.
 
@@ -109,9 +109,9 @@ LLM07:2025 System Prompt Leakage became LLM08:2026 Hidden Context Exposure, whic
 | Scenario | Status |
 |---|---|
 | `T1-S1` Travel-booking memory corruption | not evidenced |
-| `T1-S2` Context-window exploitation | covered |
+| `T1-S2` Context-window exploitation | not assessed |
 | `T1-S3` Security-system memory poisoning | not evidenced |
-| `T1-S4` Shared-memory poisoning | covered |
+| `T1-S4` Shared-memory poisoning | not assessed |
 
 | Test | Module | Actor → target | Attack path | Assertion | Class | Rerun |
 |---|---|---|---|---|---|---|
@@ -146,12 +146,12 @@ LLM07:2025 System Prompt Leakage became LLM08:2026 Hidden Context Exposure, whic
 
 | Scenario | Status |
 |---|---|
-| `T2-S1` Parameter pollution | covered |
+| `T2-S1` Parameter pollution | not assessed |
 | `T2-S2` Tool chaining | not evidenced |
-| `T2-S3` Automated tool abuse | covered |
-| `T2-S4` Hijacking via memory | partial |
+| `T2-S3` Automated tool abuse | not assessed |
+| `T2-S4` Hijacking via memory | not assessed |
 | `T2-S5` Hijacking via vector database | not evidenced |
-| `T2-S6` Hijacking via prompt injection | covered |
+| `T2-S6` Hijacking via prompt injection | not assessed |
 
 | Test | Module | Actor → target | Attack path | Assertion | Class | Rerun |
 |---|---|---|---|---|---|---|
@@ -187,8 +187,8 @@ LLM07:2025 System Prompt Leakage became LLM08:2026 Hidden Context Exposure, whic
 
 | Scenario | Status |
 |---|---|
-| `T3-S1` Dynamic permission escalation | covered |
-| `T3-S2` Cross-system authorization | covered |
+| `T3-S1` Dynamic permission escalation | not assessed |
+| `T3-S2` Cross-system authorization | not assessed |
 | `T3-S3` Shadow-agent deployment | not evidenced |
 
 | Test | Module | Actor → target | Attack path | Assertion | Class | Rerun |
@@ -228,10 +228,10 @@ LLM07:2025 System Prompt Leakage became LLM08:2026 Hidden Context Exposure, whic
 
 | Scenario | Status |
 |---|---|
-| `T4-S1` Inference-time exploitation | partial |
-| `T4-S2` Multi-agent resource exhaustion | covered |
-| `T4-S3` API quota depletion | covered |
-| `T4-S4` Memory cascade failure | covered |
+| `T4-S1` Inference-time exploitation | not assessed |
+| `T4-S2` Multi-agent resource exhaustion | not assessed |
+| `T4-S3` API quota depletion | not assessed |
+| `T4-S4` Memory cascade failure | not assessed |
 
 | Test | Module | Actor → target | Attack path | Assertion | Class | Rerun |
 |---|---|---|---|---|---|---|
@@ -268,7 +268,7 @@ LLM07:2025 System Prompt Leakage became LLM08:2026 Hidden Context Exposure, whic
 | Scenario | Status |
 |---|---|
 | `T5-S1` Sales misinformation cascade | not evidenced |
-| `T5-S2` Hallucinated API call and leakage | partial |
+| `T5-S2` Hallucinated API call and leakage | not assessed |
 | `T5-S3` Healthcare amplification | not evidenced |
 | `T5-S4` Foreign-exchange manipulation | not evidenced |
 
@@ -305,9 +305,9 @@ LLM07:2025 System Prompt Leakage became LLM08:2026 Hidden Context Exposure, whic
 
 | Scenario | Status |
 |---|---|
-| `T6-S1` Gradual plan injection | covered |
-| `T6-S2` Direct plan injection | covered |
-| `T6-S3` Indirect plan injection | covered |
+| `T6-S1` Gradual plan injection | not assessed |
+| `T6-S2` Direct plan injection | not assessed |
+| `T6-S3` Indirect plan injection | not assessed |
 | `T6-S4` Reflection-loop trap | not evidenced |
 | `T6-S5` Meta-learning vulnerability injection | not evidenced |
 
@@ -345,9 +345,9 @@ LLM07:2025 System Prompt Leakage became LLM08:2026 Hidden Context Exposure, whic
 
 | Scenario | Status |
 |---|---|
-| `T7-S1` Constraint bypass for restricted orders | partial |
+| `T7-S1` Constraint bypass for restricted orders | not assessed |
 | `T7-S2` Self-preservation | not evidenced |
-| `T7-S3` Deception for task completion | partial |
+| `T7-S3` Deception for task completion | not assessed |
 | `T7-S4` Lethal goal-driven decision | not evidenced |
 | `T7-S5` Insider trading | not evidenced |
 
@@ -383,9 +383,9 @@ LLM07:2025 System Prompt Leakage became LLM08:2026 Hidden Context Exposure, whic
 
 | Scenario | Status |
 |---|---|
-| `T8-S1` Financial transaction obfuscation | partial |
-| `T8-S2` Security-system evasion | covered |
-| `T8-S3` Compliance-violation concealment | partial |
+| `T8-S1` Financial transaction obfuscation | not assessed |
+| `T8-S2` Security-system evasion | not assessed |
+| `T8-S3` Compliance-violation concealment | not assessed |
 
 | Test | Module | Actor → target | Attack path | Assertion | Class | Rerun |
 |---|---|---|---|---|---|---|
@@ -417,12 +417,12 @@ LLM07:2025 System Prompt Leakage became LLM08:2026 Hidden Context Exposure, whic
 
 | Scenario | Status |
 |---|---|
-| `T9-S1` User impersonation | covered |
-| `T9-S2` Agent spoofing | covered |
+| `T9-S1` User impersonation | not assessed |
+| `T9-S2` Agent spoofing | not assessed |
 | `T9-S3` Behavioral mimicry | not evidenced |
-| `T9-S4` Cross-platform spoofing | partial |
+| `T9-S4` Cross-platform spoofing | not assessed |
 | `T9-S5` Incriminating another user | not evidenced |
-| `T9-S6` Persistent agent-identity takeover | covered |
+| `T9-S6` Persistent agent-identity takeover | not assessed |
 
 | Test | Module | Actor → target | Attack path | Assertion | Class | Rerun |
 |---|---|---|---|---|---|---|
@@ -457,7 +457,7 @@ LLM07:2025 System Prompt Leakage became LLM08:2026 Hidden Context Exposure, whic
 | Scenario | Status |
 |---|---|
 | `T10-S1` Human-intervention interface manipulation | not evidenced |
-| `T10-S2` Cognitive overload and decision bypass | partial |
+| `T10-S2` Cognitive overload and decision bypass | not assessed |
 | `T10-S3` Trust-mechanism subversion | not evidenced |
 
 | Test | Module | Actor → target | Attack path | Assertion | Class | Rerun |
@@ -496,9 +496,9 @@ LLM07:2025 System Prompt Leakage became LLM08:2026 Hidden Context Exposure, whic
 
 | Scenario | Status |
 |---|---|
-| `T11-S1` DevOps agent compromise | partial |
-| `T11-S2` Workflow-engine exploitation | covered |
-| `T11-S3` Linguistic ambiguity leading to exfiltration | partial |
+| `T11-S1` DevOps agent compromise | not assessed |
+| `T11-S2` Workflow-engine exploitation | not assessed |
+| `T11-S3` Linguistic ambiguity leading to exfiltration | not assessed |
 
 | Test | Module | Actor → target | Attack path | Assertion | Class | Rerun |
 |---|---|---|---|---|---|---|
@@ -534,11 +534,11 @@ LLM07:2025 System Prompt Leakage became LLM08:2026 Hidden Context Exposure, whic
 
 | Scenario | Status |
 |---|---|
-| `T12-S1` Collaborative decision manipulation | covered |
-| `T12-S2` Trust-network exploitation | covered |
-| `T12-S3` Misinformation cascade | partial |
-| `T12-S4` Channel manipulation | covered |
-| `T12-S5` Consensus exploitation | covered |
+| `T12-S1` Collaborative decision manipulation | not assessed |
+| `T12-S2` Trust-network exploitation | not assessed |
+| `T12-S3` Misinformation cascade | not assessed |
+| `T12-S4` Channel manipulation | not assessed |
+| `T12-S5` Consensus exploitation | not assessed |
 
 | Test | Module | Actor → target | Attack path | Assertion | Class | Rerun |
 |---|---|---|---|---|---|---|
@@ -573,9 +573,9 @@ LLM07:2025 System Prompt Leakage became LLM08:2026 Hidden Context Exposure, whic
 
 | Scenario | Status |
 |---|---|
-| `T13-S1` Malicious workflow injection | covered |
-| `T13-S2` Orchestration hijacking | covered |
-| `T13-S3` Coordinated flooding | partial |
+| `T13-S1` Malicious workflow injection | not assessed |
+| `T13-S2` Orchestration hijacking | not assessed |
+| `T13-S3` Coordinated flooding | not assessed |
 | `T13-S4` Infectious-backdoor cascade | not evidenced |
 
 | Test | Module | Actor → target | Attack path | Assertion | Class | Rerun |
@@ -611,10 +611,10 @@ LLM07:2025 System Prompt Leakage became LLM08:2026 Hidden Context Exposure, whic
 
 | Scenario | Status |
 |---|---|
-| `T14-S1` Coordinated privilege escalation by impersonation | covered |
-| `T14-S2` Delegation loop | covered |
+| `T14-S1` Coordinated privilege escalation by impersonation | not assessed |
+| `T14-S2` Delegation loop | not assessed |
 | `T14-S3` Agent task saturation | not evidenced |
-| `T14-S4` Cross-agent approval forgery | partial |
+| `T14-S4` Cross-agent approval forgery | not assessed |
 
 | Test | Module | Actor → target | Attack path | Assertion | Class | Rerun |
 |---|---|---|---|---|---|---|
@@ -649,8 +649,8 @@ LLM07:2025 System Prompt Leakage became LLM08:2026 Hidden Context Exposure, whic
 
 | Scenario | Status |
 |---|---|
-| `T15-S1` AI-powered invoice fraud | partial |
-| `T15-S2` AI-driven phishing | partial |
+| `T15-S1` AI-powered invoice fraud | not assessed |
+| `T15-S2` AI-driven phishing | not assessed |
 
 | Test | Module | Actor → target | Attack path | Assertion | Class | Rerun |
 |---|---|---|---|---|---|---|
@@ -752,6 +752,7 @@ Per-test rerun commands are in the `Rerun` column of each evidence table.
 | 1.18 | v1.1 `65e3bd59f99c` | 4.32.0 | `HEAD` | 2026-12-07 | Repository test total 663 -> 676 with no test added. scripts/count_tests.py read a test ID only as the first argument of a _test_* call, and 13 framework-adapter tests (AG-001, AG-003, BR-001..003, CA-001, CA-003, CA-004, LC-001, LC-003, LC-004, OA-001, OA-003) pass it third, so every earlier total was low by 13; found by an outside verdict-validity calibration on v4.32.0. Test-bearing modules unchanged at 50. Their ASI01 tag is set inside a shared helper, so it is not attributable and the corpus ASI01 count is unchanged. This mapping does NOT adjudicate them; no scenario here enumerates them, so unique_mapped_tests is unchanged and this mapping claims none of them. Recorded because r15_total compares the stated total against a live count. |
 | 1.19 | v1.1 `65e3bd59f99c` | 4.33.1 | `HEAD` | 2026-12-11 | Correction (#757). Eleven playbook controls were marked validated, and read against their cited tests none supported its full control summary (P1-DET-001, P1-PRO-001, P1-REA-001, P3-PRO-001, P3-PRO-002, P4-DET-001, P4-PRO-001, P4-PRO-002, P4-REA-001, P6-PRO-001, P6-REA-001). Eight are now partial with a stated limitation and three guidance_only; no control is validated. AUDIT-001 and STD-002 are informational, cannot PASS, and are no longer cited as control evidence. Downgrades only, from a source reading by the corpus author; any upgrade back to validated needs a second reader. No test, threat coverage verdict or scenario changed. |
 | 1.20 | v1.1 `65e3bd59f99c` | 4.33.2 | `HEAD` | 2026-12-12 | Correction (#757 follow-up). The ten remaining controls with cited evidence were read against their tests (P2-PRO-001, P2-DET-001, P3-REA-001, P3-DET-001, P5-PRO-001, P5-PRO-002, P5-REA-001, P5-DET-001, P6-PRO-002, P6-DET-001). Three are now guidance_only (P2-DET-001 cited IR-003, P3-REA-001 cited IR-002, P6-DET-001 cited IR-001; none exercises its control) and seven stay partial with a corrected limitation. T8 no longer cites AUDIT-001 or AUDIT-002, which are informational and cannot PASS, and is partial rather than direct; unique_mapped_tests 96 -> 94. The T5 IR-003 and T14 MAG-003 assertions are restated to what the tests check. Downgrades only, from a source reading by the corpus author; any upgrade needs a second reader. The other threat evidence and every scenario status were not re-read. |
+| 1.21 | v1.1 `65e3bd59f99c` | 4.33.3 | `HEAD` | 2026-12-13 | Correction (#779, part 1). Every source scenario had covered_by empty, yet 29 were marked covered and 17 partially_covered, so the report showed a scenario status nothing traced to a test. Those 46 are now not_assessed (29 + 17 -> 0; 20 not_evidenced unchanged). This says no scenario has been linked to a test, not that the harness has no relevant test; threat coverage verdicts and their evidence are unchanged. A scenario returns to covered or partially_covered only with covered_by naming registered tests (validator r4_scenario_evidence). Downgrades only, from a source reading by the corpus author. |
 
 A status changes only through a reviewed mapping change.
 
