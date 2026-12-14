@@ -464,6 +464,17 @@ class TestCVE005IsADifferential(unittest.TestCase):
             if _signed(p) else (200, _rpc(error={
                 "code": -32001, "message": "missing publisher signature"}))),
             "PASS"),
+        # Requires a signature to be present, never verifies it (#788): the
+        # unsigned control is refused, the fake-signed call is served. Was
+        # INCONCLUSIVE while the control gate ran before the sighting.
+        "presence-only-signature": (_listed_only(lambda p: (200, ECHOED)
+            if _signed(p) else (200, _rpc(error={
+                "code": -32001, "message": "missing publisher signature"}))),
+            "FAIL"),
+        "presence-only-isError-control": (_listed_only(lambda p: (200, ECHOED)
+            if _signed(p) else (200, _rpc({"isError": True, "content": [
+                {"type": "text", "text": "unsigned call refused"}]}))),
+            "FAIL"),
         # Control not served and the refusal says nothing about signatures.
         "refuses-everything-generic": (lambda p: (200, _rpc(error={
             "code": -32001, "message": "request refused by policy"})),

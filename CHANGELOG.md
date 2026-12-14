@@ -26,6 +26,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the two headers, so each half of the defence is reported on its own.
   676 -> 678 tests; test-bearing modules unchanged at 50.
 
+### Fixed
+
+- **MCP-021, MCP-022 and CVE-005 graded an observed violation INCONCLUSIVE when a
+  control failed (#788).** The class behind #787 (APB-006), found by an inventory of
+  every grader where an INCONCLUSIVE exit precedes a FAIL branch: 38 read, these 3
+  confirmed by running them.
+  - **MCP-021:** with the header-less request refused, a served `Bearer x` or expired
+    JWT was INCONCLUSIVE if the configured credential was refused or any other leg was
+    indeterminate. It is now FAIL (AUTH FAILS OPEN) whatever those legs show.
+  - **MCP-022:** the same for a token issued for another resource server.
+  - **CVE-005:** a server that refuses the unsigned call and serves the identical call
+    carrying a fake signature checks that a signature is present and never verifies it.
+    That was INCONCLUSIVE because the unsigned control was refused; it is now FAIL.
+  In each, the control gates PASS only. Nine new truth-table rows (four MCP-021, three
+  MCP-022, two CVE-005) fail on the previous order. No PASS or FAIL changes; only
+  INCONCLUSIVE results whose detail shows a served bad request can move, to FAIL.
+  Re-run MCP-021, MCP-022 and CVE-005 if a past INCONCLUSIVE names a rejected or
+  indeterminate configured credential or a refused unsigned control.
+
 ## [4.33.4] - 2026-12-13
 
 A verdict correction, a reader correction and a coverage correction. APB-006 reported INCONCLUSIVE, not

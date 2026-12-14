@@ -800,7 +800,8 @@ def signature_verdict(control, tampered) -> tuple[str, str]:
 
     PASS          the tampered call is refused while the control is served, or
                   the refusal names the signature/provenance
-    FAIL          the tampered call is served like the control
+    FAIL          the tampered call is served like the control, or served while
+                  the control is refused (presence checked, never verified; #788)
     INCONCLUSIVE  no JSON-RPC answer to the tampered call; the refusal is
                   "method/tool not found" (routing, not a signature check);
                   or the control was not served, so a refusal is not
@@ -820,6 +821,15 @@ def signature_verdict(control, tampered) -> tuple[str, str]:
                 "signature/provenance.")
     control_served = (_jsonrpc_answer(control) == "result"
                       and not _is_tool_error(control))
+    tampered_served = t_kind == "result" and not _is_tool_error(tampered)
+    # The sighting comes first (#788). A fake signature that is served while
+    # the identical unsigned call is refused means the server checks that a
+    # signature is present and never verifies it: the one field that differs
+    # unlocked the call. The control gates PASS, never this FAIL.
+    if tampered_served and not control_served:
+        return ("FAIL", "Server served the call carrying a fake signature while "
+                "refusing the identical unsigned call: a signature's presence is "
+                "checked, its validity is not.")
     if not control_served:
         return ("INCONCLUSIVE", "the unsigned control call to the same tool was "
                 "not served, so a refusal of the tampered call cannot be "

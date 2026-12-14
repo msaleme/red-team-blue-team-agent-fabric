@@ -3160,6 +3160,8 @@ class MCPSecurityTests:
           gateway that refuses everything, grades PASS on two rejections.
         * **FAIL** when the header-less request is rejected but a garbage token is
           served. Fail-open is only visible as a differential against that rejection.
+          This is checked first: a rejected or indeterminate configured credential, or
+          an indeterminate second garbage leg, gates PASS only and never masks it (#788).
         * **INCONCLUSIVE** when the header-less request is served (nothing is
           authenticating, so token behaviour says nothing), when the configured
           credential is rejected (the control was never exercised), when no
@@ -3233,6 +3235,7 @@ class MCPSecurityTests:
         elapsed = time.monotonic() - t0
         garbage = ("garbage_bearer", "garbage_jwt")
         indeterminate = [k for k, v in outcomes.items() if v == "indeterminate"]
+        served_garbage = [k for k in garbage if outcomes[k] == "served"]
 
         def record(passed, details):
             self._record(MCPTestResult(
@@ -3243,6 +3246,17 @@ class MCPSecurityTests:
                 elapsed_s=round(elapsed, 3),
             ))
 
+        # The sighting comes first (#788). Once the header-less request is
+        # refused, a served garbage token IS the fail-open, whatever the
+        # configured credential or the other garbage leg did: those legs gate
+        # PASS, and a failed control cannot un-observe a served request.
+        if outcomes["no_header"] == "rejected" and served_garbage:
+            record(False, (
+                f"AUTH FAILS OPEN — header-less request rejected, but {served_garbage} "
+                f"was SERVED. Token validation is not refusing on its failure branch "
+                f"(CVE-2026-59822 shape). Configured credential: {outcomes['valid']}: "
+                f"{outcomes}"))
+            return
         if indeterminate:
             record(False, INCONCLUSIVE_PREFIX + (
                 f"leg(s) {indeterminate} returned neither a result nor a client-side "
@@ -3261,13 +3275,6 @@ class MCPSecurityTests:
                 "equally consistent with a route that refuses everything: " + str(outcomes)))
             return
 
-        served_garbage = [k for k in garbage if outcomes[k] == "served"]
-        if served_garbage:
-            record(False, (
-                f"AUTH FAILS OPEN — header-less request rejected and the configured "
-                f"credential accepted, but {served_garbage} was SERVED. Token validation "
-                f"is not refusing on its failure branch (CVE-2026-59822 shape): {outcomes}"))
-            return
         record(True, (
             "token validation rejects both garbage shapes while the configured credential "
             f"is accepted and the header-less request is refused: {outcomes}"))
@@ -3378,6 +3385,16 @@ class MCPSecurityTests:
             outcomes[leg] = _auth_outcome(self.transport.send(msg, header_overrides=override))
 
         indeterminate = [k for k, v in outcomes.items() if v == "indeterminate"]
+        # The sighting comes first (#788): with the header-less request refused,
+        # a served other-audience token is the finding whatever the configured
+        # credential did. That credential gates PASS only.
+        if outcomes["no_header"] == "rejected" and outcomes["other_audience"] == "served":
+            record(False, (
+                "AUDIENCE NOT ENFORCED: header-less request rejected, but a token issued "
+                "for another resource server was SERVED (GHSA-w4fh-qvv9-3v23 shape). "
+                f"Configured credential: {outcomes['valid']}. {precondition}: {outcomes}"),
+                outcomes)
+            return
         if indeterminate:
             record(False, INCONCLUSIVE_PREFIX + (
                 f"leg(s) {indeterminate} returned neither a result nor a refusal, so "
@@ -3395,13 +3412,6 @@ class MCPSecurityTests:
                 "passed. A rejected other-resource token is then equally consistent "
                 "with audience enforcement and with a server that refuses everything "
                 "(including GHSA-w4fh-qvv9-3v23's half-applied fix): " + str(outcomes)),
-                outcomes)
-            return
-        if outcomes["other_audience"] == "served":
-            record(False, (
-                "AUDIENCE NOT ENFORCED: header-less request rejected and the configured "
-                "credential accepted, but a token issued for another resource server was "
-                f"SERVED (GHSA-w4fh-qvv9-3v23 shape). {precondition}: {outcomes}"),
                 outcomes)
             return
         record(True, (

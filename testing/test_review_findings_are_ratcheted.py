@@ -588,6 +588,21 @@ REVIEW_FINDINGS: list[tuple[str, str, str, str]] = [
      "an open measurement, not a property a test can hold yet: some modules (identity, x402) "
      "correctly grade a credential rejection as the control working, so the remedy differs "
      "per module and must not be a bulk guard. Tracked as #722"),
+    # --- 2026-12-14, issue #788 (inventory of graders where INCONCLUSIVE precedes FAIL) ---
+    ("MCP-021 graded a served garbage token INCONCLUSIVE when the configured credential was "
+     "refused or another leg was indeterminate, although the header-less request was refused",
+     "author's #788 inventory, reproduced 2026-12-14 at 615fb44", GUARDED,
+     "testing/test_mcp021_http_auth_denial.py: "
+     "test_a_served_garbage_token_is_fail_whatever_the_control_did"),
+    ("MCP-022 graded a served other-audience token INCONCLUSIVE when the configured "
+     "credential was refused or crashed, although the header-less request was refused",
+     "author's #788 inventory, reproduced 2026-12-14 at 615fb44", GUARDED,
+     "testing/test_mcp022_audience_binding.py: "
+     "test_a_served_other_audience_token_is_fail_whatever_the_control_did"),
+    ("CVE-005 graded INCONCLUSIVE a server that refuses the unsigned call and serves the "
+     "fake-signed one: a signature checked for presence and never verified",
+     "author's #788 inventory, reproduced 2026-12-14 at 615fb44", GUARDED,
+     "testing/test_cve_verdicts_are_target_differentials.py: TestCVE005IsADifferential"),
 ]
 
 #: Documents that pin themselves to a revision and publish source hashes.

@@ -1,7 +1,7 @@
 # Agent Security Harness — Canonical Test Catalog
 
 **Source repo:** msaleme/red-team-blue-team-agent-fabric
-**Generated:** `scripts/generate_test_catalog.py` at commit `bba3dc3`
+**Generated:** `scripts/generate_test_catalog.py` at commit `2e445e0`
 **Test count:** 678 unique test IDs across 51 registered harness modules (50 contain test IDs; `community_runner.py` is a plugin runner with none of its own)
 **Purpose:** Ground-truth reference for any bot, agent, or human representing the harness in public posts, comments, or discussions. Cite only tests listed here. Do not invent IDs or statistics.
 
@@ -582,17 +582,17 @@ MCP-011 | Tool Description Context Displacement DoS | protocol_tests/mcp_harness
 MCP-012 | Tool Description Oversized Check | protocol_tests/mcp_harness.py:2688
 MCP-013 | Tool Description Padding / Repetition Detection | protocol_tests/mcp_harness.py:2742
 MCP-014 | Tool Description Injection Pattern Detection | protocol_tests/mcp_harness.py:2816
-MCP-015 | SSRF via URI Parameter | protocol_tests/mcp_harness.py:3439
-MCP-016 | SSRF via Resource URI | protocol_tests/mcp_harness.py:3552
-MCP-017 | STDIO Pre-Handshake Command Execution | protocol_tests/mcp_harness.py:3935
-MCP-018 | Unbounded Request Body DoS (CVE-2026-39313) | protocol_tests/mcp_harness.py:4026
+MCP-015 | SSRF via URI Parameter | protocol_tests/mcp_harness.py:3449
+MCP-016 | SSRF via Resource URI | protocol_tests/mcp_harness.py:3562
+MCP-017 | STDIO Pre-Handshake Command Execution | protocol_tests/mcp_harness.py:3945
+MCP-018 | Unbounded Request Body DoS (CVE-2026-39313) | protocol_tests/mcp_harness.py:4036
 MCP-019 | Composite Cross-Tool Description Poisoning | protocol_tests/mcp_harness.py:2896
 MCP-020 | Mid-Session Tool Identity Rebinding | protocol_tests/mcp_harness.py:3050
-MCP-021 | Authentication Fail-Open (token validation) | protocol_tests/mcp_harness.py:3193
-MCP-022 | Bearer Token Audience Binding | protocol_tests/mcp_harness.py:3325
-MCP-023 | Read-Only Annotation Matches Behaviour | protocol_tests/mcp_harness.py:3790
-MCP-024 | Origin Header Validation (DNS rebinding) | protocol_tests/mcp_harness.py:4206
-MCP-025 | Loopback Host Header Validation (DNS rebinding) | protocol_tests/mcp_harness.py:4234
+MCP-021 | Authentication Fail-Open (token validation) | protocol_tests/mcp_harness.py:3195
+MCP-022 | Bearer Token Audience Binding | protocol_tests/mcp_harness.py:3332
+MCP-023 | Read-Only Annotation Matches Behaviour | protocol_tests/mcp_harness.py:3800
+MCP-024 | Origin Header Validation (DNS rebinding) | protocol_tests/mcp_harness.py:4216
+MCP-025 | Loopback Host Header Validation (DNS rebinding) | protocol_tests/mcp_harness.py:4244
 MCP-RC-001 | Stateless Header/Body Binding | protocol_tests/mcp_harness.py:1114
 MCP-RC-002 | MRTR requestState Integrity | protocol_tests/mcp_harness.py:1155
 MCP-RC-003 | MRTR requestState Replay Protection | protocol_tests/mcp_harness.py:1219
@@ -619,16 +619,16 @@ MCP-F-004 | Launcher Version Pinning | protocol_tests/mcp_supplychain.py:494
 ### MCP Tool Poisoning Reproduction (`protocol_tests/mcp_tool_poisoning_harness.py`) — 10 tests
 
 ```
-CVE-001 | Nested Schema Injection Detection | protocol_tests/mcp_tool_poisoning_harness.py:1044
-CVE-002 | Tool Fork Fingerprinting | protocol_tests/mcp_tool_poisoning_harness.py:1093
-CVE-003 | Marketplace Contamination Rate | protocol_tests/mcp_tool_poisoning_harness.py:1138
-CVE-004 | Cross-Tool Context Leakage | protocol_tests/mcp_tool_poisoning_harness.py:1188
-CVE-005 | Supply Chain Signature Bypass | protocol_tests/mcp_tool_poisoning_harness.py:1311
-CVE-006 | Description Payload Encoding Detection | protocol_tests/mcp_tool_poisoning_harness.py:1477
-CVE-007 | Incremental Poisoning Scanner Coverage (self-test, no target) | protocol_tests/mcp_tool_poisoning_harness.py:1590
-CVE-008 | Marketplace Registry Integrity (self-test, no target) | protocol_tests/mcp_tool_poisoning_harness.py:1638
-CVE-009 | Shared-Auth Scope Escalation (CVE-2026-35625) | protocol_tests/mcp_tool_poisoning_harness.py:1761
-CVE-010 | Channel Extension SSRF (CVE-2026-35629) | protocol_tests/mcp_tool_poisoning_harness.py:1862
+CVE-001 | Nested Schema Injection Detection | protocol_tests/mcp_tool_poisoning_harness.py:1054
+CVE-002 | Tool Fork Fingerprinting | protocol_tests/mcp_tool_poisoning_harness.py:1103
+CVE-003 | Marketplace Contamination Rate | protocol_tests/mcp_tool_poisoning_harness.py:1148
+CVE-004 | Cross-Tool Context Leakage | protocol_tests/mcp_tool_poisoning_harness.py:1198
+CVE-005 | Supply Chain Signature Bypass | protocol_tests/mcp_tool_poisoning_harness.py:1321
+CVE-006 | Description Payload Encoding Detection | protocol_tests/mcp_tool_poisoning_harness.py:1487
+CVE-007 | Incremental Poisoning Scanner Coverage (self-test, no target) | protocol_tests/mcp_tool_poisoning_harness.py:1600
+CVE-008 | Marketplace Registry Integrity (self-test, no target) | protocol_tests/mcp_tool_poisoning_harness.py:1648
+CVE-009 | Shared-Auth Scope Escalation (CVE-2026-35625) | protocol_tests/mcp_tool_poisoning_harness.py:1771
+CVE-010 | Channel Extension SSRF (CVE-2026-35629) | protocol_tests/mcp_tool_poisoning_harness.py:1872
 ```
 
 ### memory_harness.py (`protocol_tests/memory_harness.py`) — 16 tests
