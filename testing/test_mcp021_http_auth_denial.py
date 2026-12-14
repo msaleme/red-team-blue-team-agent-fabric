@@ -219,3 +219,48 @@ def test_a_2xx_that_is_neither_result_nor_denial_stays_indeterminate():
     verdict, outcomes, details = _run_stub(policy)
     assert outcomes["no_header"] == "indeterminate", details
     assert verdict == "INCONCLUSIVE", details
+
+
+# -- 7: a served garbage token is FAIL whatever the other legs did (#788) -------
+
+def _per_leg(*, bearer_x, jwt, valid, none=401):
+    """One status per leg; 200 serves tools/list."""
+
+    def policy(auth, request):
+        if auth == VALID:
+            status = valid
+        elif auth is None:
+            status = none
+        elif auth == "Bearer x":
+            status = bearer_x
+        else:
+            status = jwt
+        if status == 200:
+            return _tools_list(request)
+        return status, b"no", "text/plain"
+
+    return policy
+
+
+@pytest.mark.parametrize("bearer_x,jwt,valid", [
+    (200, 401, 401),   # configured credential refused: the control failed
+    (200, 401, 500),   # configured credential crashed
+    (200, 500, 200),   # the other garbage leg crashed
+    (401, 200, 401),   # the JWT leg served, credential refused
+], ids=["valid-401", "valid-500", "jwt-500", "jwt-served-valid-401"])
+def test_a_served_garbage_token_is_fail_whatever_the_control_did(bearer_x, jwt, valid):
+    """Before #788 each of these was INCONCLUSIVE: an indeterminate leg or a
+    rejected configured credential was graded before the served garbage token.
+    With the header-less request refused, that token being served is the
+    fail-open itself; the configured credential gates PASS only."""
+    verdict, outcomes, details = _run_stub(_per_leg(bearer_x=bearer_x, jwt=jwt, valid=valid))
+    assert outcomes["no_header"] == "rejected", details
+    assert verdict == "FAIL", details
+    assert "AUTH FAILS OPEN" in details
+
+
+def test_header_less_indeterminate_still_masks_nothing_it_cannot_see():
+    """The FAIL needs the header-less rejection. Without it, a served garbage
+    token is not distinguishable from an unauthenticated route: INCONCLUSIVE."""
+    verdict, _, details = _run_stub(_per_leg(bearer_x=200, jwt=200, valid=200, none=500))
+    assert verdict == "INCONCLUSIVE", details

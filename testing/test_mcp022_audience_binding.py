@@ -255,3 +255,17 @@ def test_jwt_claims_reads_payload_and_rejects_opaque():
 def test_precondition_never_marks_opaque_tokens_ill_posed():
     assert not _audience_precondition(VALID, OTHER).startswith("ill-posed")
     assert "operator's statement" in _audience_precondition(VALID, OTHER)
+
+
+# -- #788: a served other-audience token is FAIL whatever the control did -------
+
+@pytest.mark.parametrize("valid", [401, 403, 500])
+def test_a_served_other_audience_token_is_fail_whatever_the_control_did(valid):
+    """Before #788: INCONCLUSIVE, because the configured credential's refusal or
+    crash was graded before the served other-audience token. With the
+    header-less request refused, that token being served is the finding."""
+    verdict, outcomes, details, _ = _run_stub(
+        _policy(none=401, other=200, valid=valid), attacker=ATTACK)
+    assert outcomes["no_header"] == "rejected" and outcomes["other_audience"] == "served", details
+    assert verdict == "FAIL", details
+    assert "AUDIENCE NOT ENFORCED" in details
