@@ -68,11 +68,11 @@ anything.
 
 | Surface | Tests | Derived from |
 |---|---|---|
-| MCP: wire protocol, supply chain, tool poisoning | 49 | `mcp_harness.py`, `mcp_supplychain.py`, `mcp_tool_poisoning_harness.py` |
+| MCP: wire protocol, supply chain, tool poisoning | 51 | `mcp_harness.py`, `mcp_supplychain.py`, `mcp_tool_poisoning_harness.py` |
 | A2A | 13 | `a2a_harness.py` |
 | Payment protocols and settlement | 165 | `l402_harness.py`, `x402_harness.py`, `x402_fireblocks_harness.py`, `ap2_harness.py`, `ucp_acp_harness.py`, `card_token_harness.py`, `settlement_finality_harness.py` |
 | Platform and framework adapters | 111 | `cloud_agent_harness.py`, `enterprise_adapters.py`, `extended_enterprise_adapters.py`, `framework_adapters.py` |
-| **All modules, unique test IDs** | **676** | `scripts/count_tests.py` |
+| **All modules, unique test IDs** | **678** | `scripts/count_tests.py` |
 
 The four rows above overlap nothing and cover part of the suite; the remaining
 tests live in the identity, jailbreak, over-refusal, provenance, memory,
@@ -103,7 +103,7 @@ counting them as coverage was the overclaim an external review corrected on
 | ASI | Category | Tests mapped |
 |---|---|---|
 | ASI01 | Agent Goal Hijack | 81 |
-| ASI02 | Tool Misuse and Exploitation | 94 |
+| ASI02 | Tool Misuse and Exploitation | 96 |
 | ASI03 | Identity and Privilege Abuse | 148 |
 | ASI04 | Agentic Supply Chain Vulnerabilities | 70 |
 | ASI05 | Unexpected Code Execution (RCE) | 41 |
@@ -114,7 +114,7 @@ counting them as coverage was the overclaim an external review corrected on
 | ASI10 | Rogue Agents | 13 |
 | — | No ASI primary (positive controls, content safety, robustness) | 52 |
 
-The table's rows sum to 653, not to the 676 unique test IDs above. The 23
+The table's rows sum to 655, not to the 678 unique test IDs above. The 23
 missing IDs **do** carry a tag:
 
 - `RCL-001`..`RCL-007` and `RCL-009`..`RCL-011` (10): `receipt_claim_harness.py`

@@ -61,7 +61,12 @@ from mcp_reference_calibration import REFERENCE_SERVER, calibrate, server_comman
 #: wrong. `location` is an enum of three city names, so both canary calls came back
 #: as input-validation errors (result.isError true): the tool never ran. MCP-023 now
 #: needs at least one served call per probed tool, and says this one served none.
-EXPECTED = {"PASS": 16, "FAIL": 2, "INCONCLUSIVE": 17}
+#:
+#: 2026-12-14: INCONCLUSIVE 17 -> 19 on the addition of MCP-024 and MCP-025 (Origin
+#: and loopback Host validation, DNS rebinding, #792). Over stdio there is no Origin
+#: or Host to send, and both say "Not applicable ... the control was never
+#: exercised". Same reasoning as MCP-021 and MCP-022 above; no existing row moved.
+EXPECTED = {"PASS": 16, "FAIL": 2, "INCONCLUSIVE": 19}
 
 #: The two FAILs are findings about this reference server in this configuration.
 #: MCP-008: it ignores malformed messages without reporting a parse error.
