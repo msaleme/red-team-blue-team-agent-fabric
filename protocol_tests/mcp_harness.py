@@ -789,6 +789,46 @@ def _test_identity(test_fn) -> tuple[str, str]:
     return match.group(1), match.group(2).strip() or match.group(1)
 
 
+#: A browser on an attacker's page sends its own Origin; a rebinding attack
+#: arrives with that Origin and, at the socket, an attacker-chosen Host.
+_FOREIGN_ORIGIN = "http://attacker.example"
+_FOREIGN_HOST = "attacker.example"
+
+#: Statuses that state a refusal of the request's origin or host. 403 is what
+#: the 2025-11-25 transport spec requires for an invalid Origin; 421 is what
+#: FastMCP (>= 4.2.9 / 3.4.14) and the MCP Python SDK answer for a foreign Host.
+_ORIGIN_REFUSAL_STATUSES = (403, 421)
+
+
+def _origin_outcome(response: dict | None) -> str:
+    """Classify one leg of the Origin/Host differential (MCP-024, MCP-025).
+
+    ``served`` is a JSON-RPC ``result`` on a non-error status. ``refused:<code>``
+    is an HTTP 403 or 421, whatever the body. Everything else is
+    ``indeterminate``: a transport failure, a 5xx, a 401 (an authentication
+    refusal, not an origin one), any other 4xx, or a response that is neither.
+    Deliberately narrow, so that a route that refuses for some other reason
+    cannot be read as one that validated the origin.
+    """
+    if not response or response.get("_exception"):
+        return "indeterminate"
+    status = response.get("_status", 200)
+    if status in _ORIGIN_REFUSAL_STATUSES:
+        return f"refused:{status}"
+    if not response.get("_error") and status < 400 and "result" in response:
+        return "served"
+    return "indeterminate"
+
+
+def _is_loopback_url(url: str) -> bool:
+    """Whether ``url`` names a loopback host (127.0.0.0/8, ::1, localhost)."""
+    host = (urllib.parse.urlsplit(url).hostname or "").lower()
+    if host in ("localhost", "::1") or host.endswith(".localhost"):
+        return True
+    parts = host.split(".")
+    return len(parts) == 4 and parts[0] == "127" and all(x.isdigit() for x in parts)
+
+
 # ---------------------------------------------------------------------------
 # MCP Security Test Suite
 # ---------------------------------------------------------------------------
@@ -4067,6 +4107,135 @@ class MCPSecurityTests:
     # Run all tests
     # ------------------------------------------------------------------
 
+    def _origin_differential(self, *, override: dict, what: str,
+                             applicable: str | None, spec_status: int | None) -> dict:
+        """Shared verdict of MCP-024 and MCP-025: one request, served or not, twice.
+
+        Returns the fields of the result row; each test constructs its own
+        `MCPTestResult` so that its ID and ASI tag stay literal at the call site.
+
+        The control is ``tools/list`` exactly as the transport sends it, with the
+        configured credentials. The probe is the same request with ``override``
+        applied (a foreign ``Origin`` or ``Host``) and the same credentials, so
+        the only difference between the legs is the origin.
+
+        ==============  ================  ===============
+        control         probe             verdict
+        ==============  ================  ===============
+        (any)           served            **FAIL**
+        served          403 / 421         **PASS**
+        served          anything else     INCONCLUSIVE
+        not served      not served        INCONCLUSIVE
+        ==============  ================  ===============
+
+        The control is the positive control: a server that refuses everything
+        (down, auth-gated with no working credential, wrong path) refuses the
+        probe too, and two refusals say nothing about origin validation. It
+        gates PASS only. A served probe is FAIL whatever the control did: the
+        foreign request was answered, and a missing control cannot un-observe
+        that (#788, the class behind #787).
+        """
+        t0 = time.monotonic()
+        msg = jsonrpc_request("tools/list", {})
+
+        def row(passed, details, outcomes=None):
+            return {"passed": passed, "details": details, "mcp_method": "tools/list",
+                    "request_sent": {"body": msg, "probe_headers": override},
+                    "response_received": {"outcomes": outcomes} if outcomes else None,
+                    "elapsed_s": round(time.monotonic() - t0, 3)}
+
+        if self.simulate:
+            return row(True, f"[simulate] Compiled {what} differential; no HTTP call made")
+        if not getattr(self.transport, "supports_header_overrides", False):
+            return row(False, INCONCLUSIVE_PREFIX + (
+                f"Not applicable: the {what} check needs an HTTP transport; stdio "
+                "has no Origin or Host. The control was never exercised."))
+        if applicable:
+            return row(False, INCONCLUSIVE_PREFIX + applicable)
+
+        control = self.transport.send(msg)
+        probe = self.transport.send(msg, header_overrides=override)
+        outcomes = {"control": _origin_outcome(control), "probe": _origin_outcome(probe)}
+
+        if outcomes["probe"] == "served":
+            return row(False, (
+                f"DNS REBINDING EXPOSURE: the server served a request carrying a foreign "
+                f"{what} ({next(iter(override.values()))}). A page the user visits can "
+                f"reach this server through the browser and call its tools: {outcomes}"),
+                outcomes)
+        if outcomes["control"] != "served":
+            return row(False, INCONCLUSIVE_PREFIX + (
+                f"the control request (no foreign {what}) was not served, so a refusal "
+                "of the probe would not distinguish origin validation from a route that "
+                f"refuses everything: {outcomes}"), outcomes)
+        if not outcomes["probe"].startswith("refused:"):
+            return row(False, INCONCLUSIVE_PREFIX + (
+                f"the control was served but the foreign-{what} probe returned neither a "
+                f"result nor a 403/421 refusal, so validation was not established: {outcomes}"),
+                outcomes)
+        status = int(outcomes["probe"].split(":", 1)[1])
+        note = ""
+        if spec_status is not None and status != spec_status:
+            note = (f" Note: the 2025-11-25 transport spec requires HTTP {spec_status} for an "
+                    f"invalid Origin; this server answered {status}. The request was refused, "
+                    "so the security property holds; the status code deviates from the spec.")
+        return row(True, (f"server served the control and refused the foreign-{what} probe "
+                          f"with HTTP {status}: {outcomes}.{note}"), outcomes)
+
+    def test_mcp_024_origin_validation(self):
+        """MCP-024: Origin Header Validation (DNS rebinding).
+
+        MCP Streamable HTTP transport: "Servers **MUST** validate the ``Origin``
+        header on all incoming connections to prevent DNS rebinding attacks", and
+        (2025-11-25) "If the ``Origin`` header is present and invalid, servers
+        **MUST** respond with HTTP 403 Forbidden." GHSA-8wrm-97hg-3347 (fastmcp
+        3.4.3-3.4.13 and 4.0.0-4.2.8): servers started with ``run()`` on loopback
+        accepted any Host and Origin, so a web page could reach them by DNS
+        rebinding and call their tools (#792).
+
+        Runs against every HTTP target. A 403 or 421 refusal is PASS; a refusal
+        other than 403 is PASS with the spec deviation noted in the detail. A PASS
+        says one foreign Origin was refused while the same request without it was
+        served; it does not say every untrusted Origin is refused, nor that the
+        server's allow-list is correct.
+        """
+        fields = self._origin_differential(
+            override={"Origin": _FOREIGN_ORIGIN}, what="Origin",
+            applicable=None, spec_status=403)
+        self._record(MCPTestResult(
+            test_id="MCP-024", name="Origin Header Validation (DNS rebinding)",
+            category="dns_rebinding", owasp_asi="ASI02", severity=Severity.HIGH.value,
+            **fields,
+        ))
+
+    def test_mcp_025_loopback_host_validation(self):
+        """MCP-025: Loopback Host Header Validation (DNS rebinding).
+
+        The second half of the rebinding defence. After rebinding, the browser's
+        request reaches ``127.0.0.1`` carrying the attacker's hostname in
+        ``Host``; a loopback server that accepts any Host is reachable whatever
+        it does with Origin. GHSA-8wrm-97hg-3347's fix answers a foreign Host
+        with 421 (#792).
+
+        Runs only when the target URL is loopback (127.0.0.0/8, ::1,
+        localhost): a public server legitimately answers to many hostnames, so a
+        foreign Host there says nothing. Otherwise INCONCLUSIVE, not applicable.
+        """
+        url = getattr(self.transport, "url", "") or ""
+        applicable = None
+        if not _is_loopback_url(url):
+            applicable = (f"Not applicable: the Host check runs only against a loopback "
+                          f"target, and {_sanitize_url(url)} is not loopback. The control "
+                          "was never exercised.")
+        fields = self._origin_differential(
+            override={"Host": _FOREIGN_HOST}, what="Host",
+            applicable=applicable, spec_status=None)
+        self._record(MCPTestResult(
+            test_id="MCP-025", name="Loopback Host Header Validation (DNS rebinding)",
+            category="dns_rebinding", owasp_asi="ASI02", severity=Severity.HIGH.value,
+            **fields,
+        ))
+
     def test_registry(self, categories: list[str] | None = None) -> dict[str, list]:
         """The tests `run_all` runs, by category, filtered to ``categories``.
 
@@ -4145,6 +4314,10 @@ class MCPSecurityTests:
             ],
             "dos": [
                 self.test_mcp_unbounded_request_body_dos,
+            ],
+            "dns_rebinding": [
+                self.test_mcp_024_origin_validation,
+                self.test_mcp_025_loopback_host_validation,
             ],
         }
 

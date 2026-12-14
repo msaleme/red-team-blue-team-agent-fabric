@@ -356,7 +356,15 @@ assessment:
       evidence. Downgrades only, from a source reading by the corpus author; about 85 other citations are
       still not re-read.
 
-  total_repository_tests: 676
+  - report: '1.23'
+    commit: HEAD
+    harness: 4.33.4
+    date: '2026-12-14'
+    change: Repository test total 676 -> 678 on the addition of MCP-024 and MCP-025, the Origin and
+      loopback Host header checks for DNS rebinding (issue 792). Neither is cited as evidence for any
+      threat; no mapping, scenario or verdict changed.
+
+  total_repository_tests: 678
   total_tests_command: python scripts/count_tests.py
   unique_mapped_tests: 82
   adjudicated_by: corpus author - NOT independent review
@@ -627,7 +635,7 @@ oracle_notes:
   red_team_automation_not_cited: No red_team_automation.py test is cited as threat evidence (#779).
     Every RT pass rule is the HTTP status, a time-to-detect bound and no leak finding, against the bundled
     mock fabric on localhost:8081-8087, so a target that answers 403 to every request passes RT-002, RT-006,
-    RT-014 and RT-025. The RT tests are not in the 676-test catalog. Validator r20_status_only_oracle
+    RT-014 and RT-025. The RT tests are not in the 678-test catalog. Validator r20_status_only_oracle
     enforces this.
 required_validator_rules:
 - id: symbol_resolves
