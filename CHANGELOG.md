@@ -16,12 +16,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   that accepted any `Origin` and `Host`. Neither was tested here.
   Each check sends the same `tools/list` twice with the same credentials: as configured
   (the positive control), then with a foreign `Origin` (MCP-024) or `Host` (MCP-025).
-  Control served and probe served is FAIL. Control served and probe refused with 403 or
+  A served probe is FAIL, whatever the control did (#788: an observed violation is not
+  masked by a failed positive control). Control served and probe refused with 403 or
   421 is PASS; MCP-024 notes a 421 as a deviation from the spec's 403. Anything else,
   including a control that was not served (down, auth-gated, refusing everything), is
   INCONCLUSIVE. MCP-025 runs only against a loopback target, since a public server
   answers to many hostnames. `testing/test_mcp024_025_origin_host_truth_table.py` pins
-  ten server shapes over a real socket, including a server that validates only one of
+  eleven server shapes over a real socket, including a server that validates only one of
   the two headers, so each half of the defence is reported on its own.
   676 -> 678 tests; test-bearing modules unchanged at 50.
 

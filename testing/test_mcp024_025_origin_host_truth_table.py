@@ -18,6 +18,7 @@ refuses with 421 (FastMCP's fix)         PASS + note   PASS
 validates Origin only                    PASS          FAIL
 validates Host only                      FAIL          PASS
 refuses everything with 403              INCONCLUSIVE  INCONCLUSIVE
+requires an Origin, accepts any           FAIL          INCONCLUSIVE
 probe answered 400 / 500                 INCONCLUSIVE  INCONCLUSIVE
 auth-gated, credential configured        PASS          PASS
 auth-gated, wrong credential (401)       INCONCLUSIVE  INCONCLUSIVE
@@ -117,6 +118,10 @@ def _refuse_all(**_):
     return 403
 
 
+def _origin_presence_only(*, origin, **_):
+    return 200 if origin else 403
+
+
 @contextlib.contextmanager
 def _stub(policy):
     httpd = ThreadingHTTPServer(("127.0.0.1", 0), _Handler)
@@ -169,6 +174,11 @@ ROWS = [
     ("validates_origin_only", _validator(host=False), VALID, "PASS", "FAIL"),
     ("validates_host_only", _validator(origin=False), VALID, "FAIL", "PASS"),
     ("refuses_everything", _refuse_all, VALID, "INCONCLUSIVE", "INCONCLUSIVE"),
+    # Refuses a request with no Origin, serves any Origin it is given: a
+    # presence check, not validation. The control fails, and a served foreign
+    # Origin is FAIL anyway (#788). MCP-025's probe carries no Origin either,
+    # so it is refused like the control: INCONCLUSIVE.
+    ("requires_origin_accepts_any", _origin_presence_only, VALID, "FAIL", "INCONCLUSIVE"),
     ("probe_answered_400", _validator(probe_status=400), VALID, "INCONCLUSIVE", "INCONCLUSIVE"),
     ("probe_answered_500", _validator(probe_status=500), VALID, "INCONCLUSIVE", "INCONCLUSIVE"),
     ("auth_gated_valid_credential", _validator(auth=True), VALID, "PASS", "PASS"),

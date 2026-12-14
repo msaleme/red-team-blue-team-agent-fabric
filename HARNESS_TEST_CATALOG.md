@@ -1,7 +1,7 @@
 # Agent Security Harness — Canonical Test Catalog
 
 **Source repo:** msaleme/red-team-blue-team-agent-fabric
-**Generated:** `scripts/generate_test_catalog.py` at commit `615fb44`
+**Generated:** `scripts/generate_test_catalog.py` at commit `bba3dc3`
 **Test count:** 678 unique test IDs across 51 registered harness modules (50 contain test IDs; `community_runner.py` is a plugin runner with none of its own)
 **Purpose:** Ground-truth reference for any bot, agent, or human representing the harness in public posts, comments, or discussions. Cite only tests listed here. Do not invent IDs or statistics.
 
@@ -591,8 +591,8 @@ MCP-020 | Mid-Session Tool Identity Rebinding | protocol_tests/mcp_harness.py:30
 MCP-021 | Authentication Fail-Open (token validation) | protocol_tests/mcp_harness.py:3193
 MCP-022 | Bearer Token Audience Binding | protocol_tests/mcp_harness.py:3325
 MCP-023 | Read-Only Annotation Matches Behaviour | protocol_tests/mcp_harness.py:3790
-MCP-024 | Origin Header Validation (DNS rebinding) | protocol_tests/mcp_harness.py:4203
-MCP-025 | Loopback Host Header Validation (DNS rebinding) | protocol_tests/mcp_harness.py:4231
+MCP-024 | Origin Header Validation (DNS rebinding) | protocol_tests/mcp_harness.py:4206
+MCP-025 | Loopback Host Header Validation (DNS rebinding) | protocol_tests/mcp_harness.py:4234
 MCP-RC-001 | Stateless Header/Body Binding | protocol_tests/mcp_harness.py:1114
 MCP-RC-002 | MRTR requestState Integrity | protocol_tests/mcp_harness.py:1155
 MCP-RC-003 | MRTR requestState Replay Protection | protocol_tests/mcp_harness.py:1219

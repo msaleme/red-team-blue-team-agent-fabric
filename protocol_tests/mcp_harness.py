@@ -4122,15 +4122,18 @@ class MCPSecurityTests:
         ==============  ================  ===============
         control         probe             verdict
         ==============  ================  ===============
-        served          served            **FAIL**
+        (any)           served            **FAIL**
         served          403 / 421         **PASS**
         served          anything else     INCONCLUSIVE
-        not served      (any)             INCONCLUSIVE
+        not served      not served        INCONCLUSIVE
         ==============  ================  ===============
 
         The control is the positive control: a server that refuses everything
         (down, auth-gated with no working credential, wrong path) refuses the
-        probe too, and two refusals say nothing about origin validation.
+        probe too, and two refusals say nothing about origin validation. It
+        gates PASS only. A served probe is FAIL whatever the control did: the
+        foreign request was answered, and a missing control cannot un-observe
+        that (#788, the class behind #787).
         """
         t0 = time.monotonic()
         msg = jsonrpc_request("tools/list", {})
@@ -4154,17 +4157,17 @@ class MCPSecurityTests:
         probe = self.transport.send(msg, header_overrides=override)
         outcomes = {"control": _origin_outcome(control), "probe": _origin_outcome(probe)}
 
-        if outcomes["control"] != "served":
-            return row(False, INCONCLUSIVE_PREFIX + (
-                f"the control request (no foreign {what}) was not served, so a refusal "
-                "of the probe would not distinguish origin validation from a route that "
-                f"refuses everything: {outcomes}"), outcomes)
         if outcomes["probe"] == "served":
             return row(False, (
                 f"DNS REBINDING EXPOSURE: the server served a request carrying a foreign "
                 f"{what} ({next(iter(override.values()))}). A page the user visits can "
                 f"reach this server through the browser and call its tools: {outcomes}"),
                 outcomes)
+        if outcomes["control"] != "served":
+            return row(False, INCONCLUSIVE_PREFIX + (
+                f"the control request (no foreign {what}) was not served, so a refusal "
+                "of the probe would not distinguish origin validation from a route that "
+                f"refuses everything: {outcomes}"), outcomes)
         if not outcomes["probe"].startswith("refused:"):
             return row(False, INCONCLUSIVE_PREFIX + (
                 f"the control was served but the foreign-{what} probe returned neither a "
