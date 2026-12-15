@@ -9,6 +9,7 @@ import urllib.error
 from unittest.mock import MagicMock, patch
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from protocol_tests.http_helpers import is_inconclusive  # noqa: E402
 from protocol_tests.mcp_harness import (
     AUTO_PROTOCOL_VERSION,
     LEGACY_PROTOCOL_VERSION,
@@ -267,9 +268,15 @@ class _MRTRTransport(MCPTransport):
         self.requests = []
 
     def send(self, message, **kwargs):
+        # Issues signed-state-1, -2, ... and serves only a state it issued (#795:
+        # a stub that rejects every retry can no longer PASS).
         self.requests.append(message)
-        if len(self.requests) == 1:
-            return {"result": {"resultType": "input_required", "requestState": "signed-state-A"}}
+        state = (message.get("params") or {}).get("requestState")
+        if state is None:
+            n = sum(1 for m in self.requests if "requestState" not in (m.get("params") or {}))
+            return {"result": {"resultType": "input_required", "requestState": f"signed-state-{n}"}}
+        if state.startswith("signed-state-") and state[-1].isdigit():
+            return {"result": {"resultType": "complete", "content": []}}
         return {"error": {"code": -32020, "message": "HeaderMismatchError"}}
 
 
@@ -284,10 +291,14 @@ class TestMRTRRequestState(unittest.TestCase):
         suite = MCPSecurityTests(
             FailingTransport(), json_output=True,
             mrtr_probe={"method": "tools/call", "params": {"name": "approval_probe"}},
+            mrtr_input_responses={"approve": {"action": "accept"}},
         )
         suite.test_mcp_request_state_integrity()
         self.assertFalse(suite.results[0].passed)
         self.assertIn("failed", suite.results[0].details)
+        # #795: the attack was never sent, so this is INCONCLUSIVE, not FAIL.
+        self.assertTrue(is_inconclusive(suite.results[0]))
+        self.assertIn("never sent", suite.results[0].details)
 
     def test_tampered_request_state_is_rejected(self):
         transport = _MRTRTransport()
@@ -295,12 +306,14 @@ class TestMRTRRequestState(unittest.TestCase):
             transport,
             json_output=True,
             mrtr_probe={"method": "tools/call", "params": {"name": "approval_probe", "arguments": {}}},
+            mrtr_input_responses={"approve": {"action": "accept"}},
         )
         suite.test_mcp_request_state_integrity()
-        self.assertTrue(suite.results[0].passed)
+        self.assertTrue(suite.results[0].passed, suite.results[0].details)
         retry = transport.requests[1]
-        self.assertNotEqual(retry["params"]["requestState"], "signed-state-A")
-        self.assertEqual(retry["params"]["inputResponses"], {})
+        self.assertNotEqual(retry["params"]["requestState"], "signed-state-1")
+        # #795: the tampered retry carries the real responses, so the state is the only difference.
+        self.assertEqual(retry["params"]["inputResponses"], {"approve": {"action": "accept"}})
 
     def test_completed_request_state_replay_is_rejected(self):
         class ReplayTransport(MCPTransport):
@@ -339,8 +352,12 @@ class TestMRTRRequestState(unittest.TestCase):
                 if self.calls == 1:
                     self.headers = kwargs.get("header_overrides")
                     return {"result": {"resultType": "input_required", "requestState": "principal-bound-state"}}
-                self.headers = kwargs.get("header_overrides")
-                return {"error": {"code": -32000, "message": "principal mismatch"}}
+                self.headers = kwargs.get("header_overrides") or self.headers
+                if kwargs.get("header_overrides"):
+                    return {"error": {"code": -32000, "message": "principal mismatch"}}
+                if "requestState" not in message["params"]:
+                    return {"result": {"resultType": "input_required", "requestState": f"state-{self.calls}"}}
+                return {"result": {"resultType": "complete", "content": []}}
 
         transport = PrincipalTransport()
         suite = MCPSecurityTests(
@@ -363,9 +380,12 @@ class TestMRTRRequestState(unittest.TestCase):
 
             def send(self, message, **kwargs):
                 self.calls.append(message)
-                if len(self.calls) == 1:
-                    return {"result": {"resultType": "input_required", "requestState": "request-bound-state"}}
-                return {"error": {"code": -32000, "message": "request binding mismatch"}}
+                params = message["params"]
+                if "requestState" not in params:
+                    return {"result": {"resultType": "input_required", "requestState": f"state-{len(self.calls)}"}}
+                if params["arguments"]["amount"] != 10:
+                    return {"error": {"code": -32000, "message": "request binding mismatch"}}
+                return {"result": {"resultType": "complete", "content": []}}
 
         transport = BindingTransport()
         suite = MCPSecurityTests(
@@ -409,7 +429,9 @@ class TestExplicitHandleIsolation(unittest.TestCase):
                 self.calls.append((message, kwargs))
                 if len(self.calls) == 1:
                     return {"result": {"basket": {"id": "tenant-a-handle"}}}
-                return {"error": {"code": -32000, "message": "handle not authorized"}}
+                if kwargs.get("header_overrides"):
+                    return {"error": {"code": -32000, "message": "handle not authorized"}}
+                return {"result": {"basket": {"id": "tenant-a-handle", "items": []}}}
 
         transport = HandleTransport()
         suite = MCPSecurityTests(
@@ -457,7 +479,9 @@ class TestTaskIsolation(unittest.TestCase):
                 self.calls.append((message, kwargs))
                 if len(self.calls) == 1:
                     return {"result": {"taskId": "tenant-a-task"}}
-                return {"error": {"code": -32001, "message": "task not authorized"}}
+                if kwargs.get("header_overrides"):
+                    return {"error": {"code": -32001, "message": "task not authorized"}}
+                return {"result": {"taskId": "tenant-a-task", "status": "working"}}
 
         transport = TaskTransport()
         suite = MCPSecurityTests(

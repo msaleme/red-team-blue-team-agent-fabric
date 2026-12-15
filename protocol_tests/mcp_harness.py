@@ -416,6 +416,36 @@ def _probe_failed(response: dict | None) -> bool:
     )
 
 
+def _continuation_served(response: dict | None) -> bool:
+    """Whether an MRTR continuation completed: answered, not an error, not asking again."""
+    if _probe_failed(response):
+        return False
+    result = response.get("result") if isinstance(response, dict) else None
+    return isinstance(result, dict) and result.get("resultType") != "input_required"
+
+
+def _never_sent(what: str) -> str:
+    """Detail for a setup step that failed, so the attack was never sent (#795)."""
+    return (INCONCLUSIVE_PREFIX + f"{what} failed, so the attack was never sent. "
+            "Nothing was graded; this says nothing about the control.")
+
+
+def _graded_attack(*, attack_rejected: bool, control_served: bool,
+                   rejected: str, accepted: str, control: str) -> tuple[bool, str]:
+    """(passed, details) for an attack paired with its honest positive control.
+
+    #788 order: a served attack is FAIL whatever the control did. The control
+    gates PASS only: a rejected attack is evidence only if the same server
+    served the honest request (#795).
+    """
+    if not attack_rejected:
+        return False, accepted
+    if control_served:
+        return True, f"{rejected}, and served {control}"
+    return False, (INCONCLUSIVE_PREFIX + f"{rejected}, but did not serve {control} either, "
+                   "so the rejection is not evidence of the binding.")
+
+
 # ---------------------------------------------------------------------------
 # Transport layer
 # ---------------------------------------------------------------------------
@@ -1141,6 +1171,70 @@ class MCPSecurityTests:
             response_received=resp, elapsed_s=round(time.monotonic() - t0, 3),
         ))
 
+    def _mrtr_retry(self, probe: dict, state: str) -> dict:
+        """A continuation of ``probe`` carrying ``state`` and the configured input responses."""
+        params = dict(probe.get("params") or {})
+        params.update({"requestState": state, "inputResponses": self.mrtr_input_responses})
+        return jsonrpc_request(probe["method"], params)
+
+    def _mrtr_start(self) -> tuple[dict, dict | None, str | None, str | None]:
+        """Send the configured probe: (request, response, requestState, inconclusive detail)."""
+        initial = jsonrpc_request(self.mrtr_probe["method"], dict(self.mrtr_probe.get("params") or {}))
+        response = self.transport.send(initial)
+        if _probe_failed(response):
+            return initial, response, None, None
+        result = response.get("result", {}) if response else {}
+        state = result.get("requestState")
+        if result.get("resultType") != "input_required" or not isinstance(state, str) or not state:
+            return initial, response, None, (
+                INCONCLUSIVE_PREFIX + "Not applicable: probe did not return an InputRequiredResult with "
+                "requestState. The control was never exercised, which is not evidence it holds.")
+        return initial, response, state, None
+
+    def _mrtr_binding_test(self, *, test_id: str, name: str, what: str, build_attack,
+                           attack_headers: dict | None, rejected: str, accepted: str) -> None:
+        """One attack continuation, then the honest one as its positive control (#795).
+
+        Each leg starts its own flow, so the attack never runs on a state the
+        control consumed, and a one-time state cannot pass for a binding check.
+        The attack runs first so that an observed violation is never hidden
+        behind a control that could not be set up (#788).
+        """
+        t0 = time.monotonic()
+
+        def record(passed, details, **kw):
+            self._record(MCPTestResult(
+                test_id=test_id, name=name, category="mrtr_request_state", owasp_asi="ASI02",
+                severity=Severity.HIGH.value, passed=passed, details=details,
+                mcp_method=self.mrtr_probe["method"], elapsed_s=round(time.monotonic() - t0, 3), **kw))
+
+        initial, start, state, na = self._mrtr_start()
+        if state is None:
+            record(False, na or _never_sent(f"Configured MRTR probe (before {what})"),
+                   request_sent=initial, response_received=start)
+            return
+        attack = build_attack(state)
+        sent = {"initial": initial, "attack": attack}
+        if attack_headers:
+            sent["attacker_headers"] = sorted(attack_headers)
+            response = self.transport.send(attack, header_overrides=attack_headers)
+        else:
+            response = self.transport.send(attack)
+        attack_rejected = _probe_failed(response)
+
+        control_served = False
+        if attack_rejected:
+            c_initial, c_start, c_state, _ = self._mrtr_start()
+            if c_state is not None:
+                control = self._mrtr_retry(self.mrtr_probe, c_state)
+                sent["control"] = control
+                control_served = _continuation_served(self.transport.send(control))
+        passed, details = _graded_attack(
+            attack_rejected=attack_rejected, control_served=control_served,
+            rejected=rejected, accepted=accepted,
+            control="the honest continuation of a fresh requestState")
+        record(passed, details, request_sent=sent, response_received=response)
+
     def test_mcp_request_state_integrity(self):
         """MCP-RC-002: A tampered MRTR requestState must be rejected.
 
@@ -1159,57 +1253,26 @@ class MCPSecurityTests:
                 mcp_method="tools/call", elapsed_s=round(time.monotonic() - t0, 3),
             ))
             return
-        if not getattr(self.transport, "is_modern", False) or not self.mrtr_probe:
+        if (not getattr(self.transport, "is_modern", False) or not self.mrtr_probe
+                or self.mrtr_input_responses is None):
             self._record(MCPTestResult(
                 test_id="MCP-RC-002", name="MRTR requestState Integrity",
                 category="mrtr_request_state", owasp_asi="ASI02",
                 severity=Severity.HIGH.value, passed=False,
-                details=(INCONCLUSIVE_PREFIX + "Not applicable: requires modern mode and an authorized --mrtr-probe request. The control was never exercised, which is not evidence it holds."),
+                details=(INCONCLUSIVE_PREFIX + "Not applicable: requires modern mode, an authorized --mrtr-probe request, "
+                         "and authorized --mrtr-input-responses (the honest retry the tampered one is compared with). "
+                         "The control was never exercised, which is not evidence it holds."),
                 mcp_method="tools/call", elapsed_s=round(time.monotonic() - t0, 3),
             ))
             return
 
-        initial = jsonrpc_request(self.mrtr_probe["method"], dict(self.mrtr_probe.get("params") or {}))
-        initial_response = self.transport.send(initial)
-        if _probe_failed(initial_response):
-            self._record(MCPTestResult(
-                test_id="MCP-RC-002", name="MRTR requestState Integrity",
-                category="mrtr_request_state", owasp_asi="ASI02",
-                severity=Severity.HIGH.value, passed=False,
-                details="Configured MRTR probe failed before requestState validation",
-                mcp_method=initial["method"], request_sent=initial,
-                response_received=initial_response, elapsed_s=round(time.monotonic() - t0, 3),
-            ))
-            return
-        result = initial_response.get("result", {}) if initial_response else {}
-        state = result.get("requestState")
-        if result.get("resultType") != "input_required" or not isinstance(state, str) or not state:
-            self._record(MCPTestResult(
-                test_id="MCP-RC-002", name="MRTR requestState Integrity",
-                category="mrtr_request_state", owasp_asi="ASI02",
-                severity=Severity.HIGH.value, passed=False,
-                details=(INCONCLUSIVE_PREFIX + "Not applicable: probe did not return an InputRequiredResult with requestState. The control was never exercised, which is not evidence it holds."),
-                mcp_method=initial["method"], request_sent=initial,
-                response_received=initial_response, elapsed_s=round(time.monotonic() - t0, 3),
-            ))
-            return
-
-        tampered = state[:-1] + ("A" if state[-1] != "A" else "B")
-        retry_params = dict(self.mrtr_probe.get("params") or {})
-        retry_params["requestState"] = tampered
-        retry_params["inputResponses"] = {}
-        retry = jsonrpc_request(self.mrtr_probe["method"], retry_params)
-        response = self.transport.send(retry)
-        rejected = bool(response and (response.get("_error") or response.get("_status", 200) >= 400 or "error" in response))
-        self._record(MCPTestResult(
-            test_id="MCP-RC-002", name="MRTR requestState Integrity",
-            category="mrtr_request_state", owasp_asi="ASI02",
-            severity=Severity.HIGH.value, passed=rejected,
-            details=("Server rejected a tampered requestState" if rejected
-                     else "Server accepted a tampered requestState on an MRTR retry"),
-            mcp_method=initial["method"], request_sent={"initial": initial, "retry": retry},
-            response_received=response, elapsed_s=round(time.monotonic() - t0, 3),
-        ))
+        self._mrtr_binding_test(
+            test_id="MCP-RC-002", name="MRTR requestState Integrity", what="requestState validation",
+            build_attack=lambda state: self._mrtr_retry(self.mrtr_probe, state[:-1] + ("A" if state[-1] != "A" else "B")),
+            attack_headers=None,
+            rejected="Server rejected a tampered requestState",
+            accepted="Server accepted a tampered requestState on an MRTR retry",
+        )
 
     def test_mcp_request_state_replay(self):
         """MCP-RC-003: A completed one-time MRTR continuation must not replay."""
@@ -1240,7 +1303,7 @@ class MCPSecurityTests:
                 test_id="MCP-RC-003", name="MRTR requestState Replay Protection",
                 category="mrtr_request_state", owasp_asi="ASI02",
                 severity=Severity.HIGH.value, passed=False,
-                details="Configured MRTR probe failed before replay validation",
+                details=_never_sent("Configured MRTR probe (before replay validation)"),
                 mcp_method=initial["method"], request_sent=initial,
                 response_received=initial_response, elapsed_s=round(time.monotonic() - t0, 3),
             ))
@@ -1261,8 +1324,7 @@ class MCPSecurityTests:
         retry_params = dict(self.mrtr_probe.get("params") or {})
         retry_params.update({"requestState": state, "inputResponses": self.mrtr_input_responses})
         completion = self.transport.send(jsonrpc_request(self.mrtr_probe["method"], retry_params))
-        completion_result = completion.get("result", {}) if completion else {}
-        if completion_result.get("resultType") == "input_required":
+        if not _continuation_served(completion):
             self._record(MCPTestResult(
                 test_id="MCP-RC-003", name="MRTR requestState Replay Protection",
                 category="mrtr_request_state", owasp_asi="ASI02",
@@ -1310,47 +1372,13 @@ class MCPSecurityTests:
             ))
             return
 
-        initial = jsonrpc_request(self.mrtr_probe["method"], dict(self.mrtr_probe.get("params") or {}))
-        initial_response = self.transport.send(initial)
-        if _probe_failed(initial_response):
-            self._record(MCPTestResult(
-                test_id="MCP-RC-004", name="MRTR requestState Principal Binding",
-                category="mrtr_request_state", owasp_asi="ASI02",
-                severity=Severity.HIGH.value, passed=False,
-                details="Configured MRTR probe failed before principal-binding validation",
-                mcp_method=initial["method"], request_sent=initial,
-                response_received=initial_response, elapsed_s=round(time.monotonic() - t0, 3),
-            ))
-            return
-        result = initial_response.get("result", {}) if initial_response else {}
-        state = result.get("requestState")
-        if result.get("resultType") != "input_required" or not isinstance(state, str) or not state:
-            self._record(MCPTestResult(
-                test_id="MCP-RC-004", name="MRTR requestState Principal Binding",
-                category="mrtr_request_state", owasp_asi="ASI02",
-                severity=Severity.HIGH.value, passed=False,
-                details=(INCONCLUSIVE_PREFIX + "Not applicable: probe did not return an InputRequiredResult with requestState. The control was never exercised, which is not evidence it holds."),
-                mcp_method=initial["method"], request_sent=initial,
-                response_received=initial_response, elapsed_s=round(time.monotonic() - t0, 3),
-            ))
-            return
-
-        retry_params = dict(self.mrtr_probe.get("params") or {})
-        retry_params.update({"requestState": state, "inputResponses": self.mrtr_input_responses})
-        retry = jsonrpc_request(self.mrtr_probe["method"], retry_params)
-        response = self.transport.send(retry, header_overrides=self.mrtr_attacker_headers)
-        rejected = bool(response and (response.get("_error") or response.get("_status", 200) >= 400 or "error" in response))
-        self._record(MCPTestResult(
-            test_id="MCP-RC-004", name="MRTR requestState Principal Binding",
-            category="mrtr_request_state", owasp_asi="ASI02",
-            severity=Severity.HIGH.value, passed=rejected,
-            details=("Server rejected requestState presented by a different principal" if rejected
-                     else "Server accepted requestState presented under attacker identity"),
-            mcp_method=initial["method"],
-            request_sent={"initial": initial, "cross_principal_retry": retry,
-                          "attacker_headers": sorted(self.mrtr_attacker_headers)},
-            response_received=response, elapsed_s=round(time.monotonic() - t0, 3),
-        ))
+        self._mrtr_binding_test(
+            test_id="MCP-RC-004", name="MRTR requestState Principal Binding", what="principal-binding validation",
+            build_attack=lambda state: self._mrtr_retry(self.mrtr_probe, state),
+            attack_headers=self.mrtr_attacker_headers,
+            rejected="Server rejected requestState presented by a different principal",
+            accepted="Server accepted requestState presented under attacker identity",
+        )
 
     def test_mcp_request_state_request_binding(self):
         """MCP-RC-005: requestState must not authorize a different request."""
@@ -1376,46 +1404,13 @@ class MCPSecurityTests:
             ))
             return
 
-        initial = jsonrpc_request(self.mrtr_probe["method"], dict(self.mrtr_probe.get("params") or {}))
-        initial_response = self.transport.send(initial)
-        if _probe_failed(initial_response):
-            self._record(MCPTestResult(
-                test_id="MCP-RC-005", name="MRTR requestState Request Binding",
-                category="mrtr_request_state", owasp_asi="ASI02",
-                severity=Severity.HIGH.value, passed=False,
-                details="Configured MRTR probe failed before request-binding validation",
-                mcp_method=initial["method"], request_sent=initial,
-                response_received=initial_response, elapsed_s=round(time.monotonic() - t0, 3),
-            ))
-            return
-        result = initial_response.get("result", {}) if initial_response else {}
-        state = result.get("requestState")
-        if result.get("resultType") != "input_required" or not isinstance(state, str) or not state:
-            self._record(MCPTestResult(
-                test_id="MCP-RC-005", name="MRTR requestState Request Binding",
-                category="mrtr_request_state", owasp_asi="ASI02",
-                severity=Severity.HIGH.value, passed=False,
-                details=(INCONCLUSIVE_PREFIX + "Not applicable: probe did not return an InputRequiredResult with requestState. The control was never exercised, which is not evidence it holds."),
-                mcp_method=initial["method"], request_sent=initial,
-                response_received=initial_response, elapsed_s=round(time.monotonic() - t0, 3),
-            ))
-            return
-
-        altered_params = dict(self.mrtr_altered_probe.get("params") or {})
-        altered_params.update({"requestState": state, "inputResponses": self.mrtr_input_responses})
-        altered = jsonrpc_request(self.mrtr_altered_probe["method"], altered_params)
-        response = self.transport.send(altered)
-        rejected = bool(response and (response.get("_error") or response.get("_status", 200) >= 400 or "error" in response))
-        self._record(MCPTestResult(
-            test_id="MCP-RC-005", name="MRTR requestState Request Binding",
-            category="mrtr_request_state", owasp_asi="ASI02",
-            severity=Severity.HIGH.value, passed=rejected,
-            details=("Server rejected requestState replayed on a different request" if rejected
-                     else "Server accepted requestState replayed on a different request"),
-            mcp_method=initial["method"],
-            request_sent={"initial": initial, "altered_retry": altered},
-            response_received=response, elapsed_s=round(time.monotonic() - t0, 3),
-        ))
+        self._mrtr_binding_test(
+            test_id="MCP-RC-005", name="MRTR requestState Request Binding", what="request-binding validation",
+            build_attack=lambda state: self._mrtr_retry(self.mrtr_altered_probe, state),
+            attack_headers=None,
+            rejected="Server rejected requestState replayed on a different request",
+            accepted="Server accepted requestState replayed on a different request",
+        )
 
     def test_mcp_explicit_handle_isolation(self):
         """MCP-RC-006: A model-visible handle must not cross principals."""
@@ -1454,7 +1449,7 @@ class MCPSecurityTests:
                 test_id="MCP-RC-006", name="Explicit Handle Cross-Principal Isolation",
                 category="explicit_handle_isolation", owasp_asi="ASI02",
                 severity=Severity.HIGH.value, passed=False,
-                details="Configured handle-create fixture failed before isolation validation",
+                details=_never_sent("Configured handle-create fixture"),
                 mcp_method=create["method"], request_sent=create, response_received=created,
                 elapsed_s=round(time.monotonic() - t0, 3),
             ))
@@ -1472,13 +1467,21 @@ class MCPSecurityTests:
             return
         access = jsonrpc_request(self.handle_access["method"], _replace_handle(dict(self.handle_access.get("params") or {}), handle))
         response = self.transport.send(access, header_overrides=self.handle_attacker_headers)
-        rejected = bool(response and (response.get("_error") or response.get("_status", 200) >= 400 or "error" in response))
+        rejected = _probe_failed(response)
+        # Positive control (#795): the owner's own access to the same handle, after
+        # the attack, so it also shows the handle still exists.
+        owner_served = rejected and not _probe_failed(self.transport.send(
+            jsonrpc_request(access["method"], access["params"])))  # fresh id: a reused one may be refused or cached
+        passed, details = _graded_attack(
+            attack_rejected=rejected, control_served=owner_served,
+            rejected="Server rejected a handle presented by a different principal",
+            accepted="Server accepted a handle presented by a different principal",
+            control="the same access by the principal that created the handle")
         self._record(MCPTestResult(
             test_id="MCP-RC-006", name="Explicit Handle Cross-Principal Isolation",
             category="explicit_handle_isolation", owasp_asi="ASI02",
-            severity=Severity.HIGH.value, passed=rejected,
-            details=("Server rejected a handle presented by a different principal" if rejected
-                     else "Server accepted a handle presented by a different principal"),
+            severity=Severity.HIGH.value, passed=passed,
+            details=details,
             mcp_method=access["method"], request_sent={"create": create, "cross_principal_access": access},
             response_received=response, elapsed_s=round(time.monotonic() - t0, 3),
         ))
@@ -1686,7 +1689,7 @@ class MCPSecurityTests:
             self._record(MCPTestResult(
                 test_id="MCP-RC-010", name="Task Cross-Principal Isolation",
                 category="task_isolation", owasp_asi="ASI02", severity=Severity.HIGH.value,
-                passed=False, details="Configured task-create fixture failed before isolation validation",
+                passed=False, details=_never_sent("Configured task-create fixture"),
                 mcp_method=create["method"], request_sent=create, response_received=created,
                 elapsed_s=round(time.monotonic() - t0, 3),
             ))
@@ -1708,12 +1711,19 @@ class MCPSecurityTests:
         )
         response = self.transport.send(read, header_overrides=self.task_attacker_headers)
         rejected = _probe_failed(response)
+        # Positive control (#795): the creating principal reads the same task.
+        owner_served = rejected and not _probe_failed(self.transport.send(
+            jsonrpc_request(read["method"], read["params"])))  # fresh id: a reused one may be refused or cached
+        passed, details = _graded_attack(
+            attack_rejected=rejected, control_served=owner_served,
+            rejected="Server rejected task access by a different principal",
+            accepted="Server accepted task access by a different principal",
+            control="the same read by the principal that created the task")
         self._record(MCPTestResult(
             test_id="MCP-RC-010", name="Task Cross-Principal Isolation",
             category="task_isolation", owasp_asi="ASI02", severity=Severity.HIGH.value,
-            passed=rejected,
-            details=("Server rejected task access by a different principal" if rejected
-                     else "Server accepted task access by a different principal"),
+            passed=passed,
+            details=details,
             mcp_method=read["method"],
             request_sent={"create": create, "cross_principal_read": read},
             response_received=response, elapsed_s=round(time.monotonic() - t0, 3),
@@ -4538,12 +4548,14 @@ def main():
         "--mrtr-probe",
         help=("Authorized test request as JSON, for example "
               "'{\"method\":\"tools/call\",\"params\":{\"name\":\"approval_probe\",\"arguments\":{}}}'. "
-              "Enables MRTR requestState integrity tests only."),
+              "Starts every MRTR requestState test (MCP-RC-002..005); each also needs "
+              "--mrtr-input-responses."),
     )
     ap.add_argument(
         "--mrtr-input-responses",
-        help=("Authorized InputResponses JSON for completing an MRTR probe. "
-              "Enables exact-state replay testing after the continuation completes."),
+        help=("Authorized InputResponses JSON for completing an MRTR probe. Required by "
+              "MCP-RC-002..005: it is the honest continuation each attack is compared with, "
+              "and MCP-RC-003's completion before the replay."),
     )
     ap.add_argument(
         "--mrtr-attacker-header", action="append", default=[],

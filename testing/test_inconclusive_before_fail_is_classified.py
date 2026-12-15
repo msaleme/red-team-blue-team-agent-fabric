@@ -144,14 +144,8 @@ CLASSIFIED: dict[tuple[str, str], str] = {
         f"{_BEFORE}: the target does not support extended-thinking introspection",
     ("extended_thinking_harness.py", "test_et_006_silent_budget_truncation"):
         f"{_BEFORE}: the target does not support extended-thinking introspection",
-    ("mcp_harness.py", "test_mcp_request_state_integrity"):
-        f"{_BEFORE}: the probe returned no requestState to tamper with (setup-failure FAIL tracked in #795)",
     ("mcp_harness.py", "test_mcp_request_state_replay"):
         f"{_BEFORE}: no requestState, or the supplied inputs did not complete the continuation (#795)",
-    ("mcp_harness.py", "test_mcp_request_state_principal_binding"):
-        f"{_BEFORE}: the probe returned no requestState to present as another principal (#795)",
-    ("mcp_harness.py", "test_mcp_request_state_request_binding"):
-        f"{_BEFORE}: the probe returned no requestState to replay on another request (#795)",
     ("mcp_harness.py", "test_mcp_explicit_handle_isolation"):
         f"{_BEFORE}: the handle-create fixture returned no handle (#795)",
     ("mcp_harness.py", "test_mcp_task_cross_principal_isolation"):

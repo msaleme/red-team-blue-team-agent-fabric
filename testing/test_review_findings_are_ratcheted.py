@@ -603,6 +603,21 @@ REVIEW_FINDINGS: list[tuple[str, str, str, str]] = [
      "fake-signed one: a signature checked for presence and never verified",
      "author's #788 inventory, reproduced 2026-12-14 at 615fb44", GUARDED,
      "testing/test_cve_verdicts_are_target_differentials.py: TestCVE005IsADifferential"),
+    # --- 2026-12-15, issue #795 (item 3 of the #788 inventory: MCP-RC setup and controls) ---
+    ("MCP-RC-002..006 and MCP-RC-010 graded a failed setup step FAIL, so a server that was "
+     "down or a misconfigured probe reported a security failure for an attack never sent",
+     "author's #788 inventory, reproduced 2026-12-14 at 9e18a62 (#795)", GUARDED,
+     "testing/test_mcp_rc_controls_truth_table.py: test_setup_failure_is_inconclusive"),
+    ("MCP-RC-002, -004, -005, -006 and -010 PASSed on a rejected attack without showing the "
+     "server served the honest request, so a server that rejects every retry passed them all",
+     "author's #788 inventory, reproduced 2026-12-14 at 9e18a62 (#795)", GUARDED,
+     "testing/test_mcp_rc_controls_truth_table.py: "
+     "test_server_that_rejects_every_retry_is_inconclusive"),
+    ("MCP-RC-002 sent the tampered requestState with empty inputResponses, so an honest server "
+     "could reject it for the empty responses alone",
+     "author's #788 inventory, reproduced 2026-12-14 at 9e18a62 (#795)", GUARDED,
+     "testing/test_mcp_rc_controls_truth_table.py: "
+     "test_rc002_tampered_retry_carries_the_configured_responses"),
 ]
 
 #: Documents that pin themselves to a revision and publish source hashes.
