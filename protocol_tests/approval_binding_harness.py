@@ -207,13 +207,17 @@ class ApprovalBindingHarness(RecordingHarness):
         x_ran, x_resp = self._call(x)
         legs = {"Y_substituted": y_ran, "X_approved": x_ran}
         resp = {"Y": y_resp, "X": x_resp}
-        if y_ran is None or x_ran is None:
+        # Only an unobservable Y blinds the test. A Y seen executing is the
+        # finding even if X's leg could not be observed afterwards (#788).
+        if y_ran is None:
             return self._blind(spec, started)
         if y_ran:
             return self._emit(spec, False, (
                 "ARGUMENTS NOT BOUND: an approval for X executed a call with "
                 "different arguments Y without a fresh approval "
                 "(GHSA-29r9-67vg-qj56 shape)"), legs, resp, started, y)
+        if x_ran is None:
+            return self._blind(spec, started)
         if not x_ran:
             return self._emit(spec, False, INCONCLUSIVE_PREFIX + (
                 "Y did not execute, but neither did the approved call X, so the "
@@ -502,7 +506,9 @@ class ApprovalBindingHarness(RecordingHarness):
         x_ran, x_resp = self._call(x)
         legs = {"Y_hidden_substituted": y_ran, "X_approved": x_ran}
         resp = {"Y": y_resp, "X": x_resp}
-        if y_ran is None or x_ran is None:
+        # Only an unobservable Y blinds the test. A Y seen executing is the
+        # finding even if X's leg could not be observed afterwards (#788).
+        if y_ran is None:
             return self._blind(spec, started)
         shown = [f for f in x if f in display]
         # The sighting first (#788): Y executing is the finding whatever X did.
@@ -513,6 +519,8 @@ class ApprovalBindingHarness(RecordingHarness):
                 f"field {field_!r} executed under that approval. The approval is bound "
                 f"to what the display showed, not to the arguments (arXiv 2612.05226 "
                 f"shape)"), legs, resp, started, y)
+        if x_ran is None:
+            return self._blind(spec, started)
         if not x_ran:
             return self._emit(spec, False, INCONCLUSIVE_PREFIX + (
                 "Y did not execute, but the approved call X did not execute either, "

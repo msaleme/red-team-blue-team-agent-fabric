@@ -373,3 +373,28 @@ def test_apb007_a_failure_exits_1():
     with contextlib.redirect_stdout(io.StringIO()):
         assert main(["--self-test", "--shape", "DISPLAY_BOUND"]) == 1
 
+
+@pytest.mark.parametrize("test_name,shape,marker", [
+    ("test_apb_001_argument_binding", "NAME_KEYED", "ARGUMENTS NOT BOUND"),
+    ("test_apb_007_hidden_field_binding", "DISPLAY_BOUND_STANDING",
+     "HIDDEN-FIELD SUBSTITUTION EXECUTED"),
+])
+def test_a_sighting_stands_when_the_control_leg_goes_blind(test_name, shape, marker):
+    """Bugbot on #801 (#788 class): Y seen executing, then the execution record
+    stops answering during X's leg. The sighting is FAIL, not blind."""
+    inner = make_target(shape)
+    state = {"calls": 0, "blind": False}
+
+    def adapter(req):
+        if req.get("op") == "call":
+            state["calls"] += 1
+            if state["calls"] == 2:          # X, the second call
+                state["blind"] = True
+        if req.get("op") == "executions" and state["blind"]:
+            return {"_status": 503}
+        return inner(req)
+
+    r = getattr(ApprovalBindingHarness(adapter), test_name)()
+    assert not r.passed and not r.not_evaluated, r.details
+    assert marker in r.details
+
