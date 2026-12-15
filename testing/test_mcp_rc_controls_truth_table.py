@@ -236,3 +236,18 @@ class TestRowsOfTheirOwn:
         assert len(retries) == 2, retries
         (s1, _), (s2, _) = retries
         assert s1 != s2
+
+    @pytest.mark.parametrize("rc", ["RC-006", "RC-010"])
+    def test_owner_control_is_a_new_request_not_the_attack_resent(self, rc):
+        """Bugbot on #798: a reused JSON-RPC id may be refused or answered from cache."""
+        server = StubServer()
+        _run(rc, server)
+        accesses = [(m, h) for m, h in server.log
+                    if (m.get("params") or {}).get("name") == "read_basket"
+                    or m.get("method") == "tasks/get"]
+        assert len(accesses) == 2, accesses
+        (attack, attack_headers), (control, control_headers) = accesses
+        assert attack_headers == ATTACKER and control_headers is None
+        assert attack["id"] != control["id"]
+        assert attack["params"] == control["params"]
+

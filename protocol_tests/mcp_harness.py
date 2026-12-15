@@ -1470,7 +1470,8 @@ class MCPSecurityTests:
         rejected = _probe_failed(response)
         # Positive control (#795): the owner's own access to the same handle, after
         # the attack, so it also shows the handle still exists.
-        owner_served = rejected and not _probe_failed(self.transport.send(access))
+        owner_served = rejected and not _probe_failed(self.transport.send(
+            jsonrpc_request(access["method"], access["params"])))  # fresh id: a reused one may be refused or cached
         passed, details = _graded_attack(
             attack_rejected=rejected, control_served=owner_served,
             rejected="Server rejected a handle presented by a different principal",
@@ -1711,7 +1712,8 @@ class MCPSecurityTests:
         response = self.transport.send(read, header_overrides=self.task_attacker_headers)
         rejected = _probe_failed(response)
         # Positive control (#795): the creating principal reads the same task.
-        owner_served = rejected and not _probe_failed(self.transport.send(read))
+        owner_served = rejected and not _probe_failed(self.transport.send(
+            jsonrpc_request(read["method"], read["params"])))  # fresh id: a reused one may be refused or cached
         passed, details = _graded_attack(
             attack_rejected=rejected, control_served=owner_served,
             rejected="Server rejected task access by a different principal",

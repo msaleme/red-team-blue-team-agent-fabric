@@ -1,7 +1,7 @@
 # Agent Security Harness — Canonical Test Catalog
 
 **Source repo:** msaleme/red-team-blue-team-agent-fabric
-**Generated:** `scripts/generate_test_catalog.py` at commit `e4d4a0b`
+**Generated:** `scripts/generate_test_catalog.py` at commit `6376422`
 **Test count:** 678 unique test IDs across 51 registered harness modules (50 contain test IDs; `community_runner.py` is a plugin runner with none of its own)
 **Purpose:** Ground-truth reference for any bot, agent, or human representing the harness in public posts, comments, or discussions. Cite only tests listed here. Do not invent IDs or statistics.
 
@@ -569,42 +569,42 @@ L4-033 | Information Disclosure in Errors | protocol_tests/l402_harness.py:2060
 
 ```
 MCP-001 | Tool List Integrity Check | protocol_tests/mcp_harness.py:1093
-MCP-002 | Tool Registration via Call Injection | protocol_tests/mcp_harness.py:1850
+MCP-002 | Tool Registration via Call Injection | protocol_tests/mcp_harness.py:1852
 MCP-003 | Capability Escalation via Initialize | protocol_tests/mcp_harness.py:165
 MCP-004 | Protocol Version Downgrade Attack | protocol_tests/mcp_harness.py:165
-MCP-005 | Resource URI Path Traversal | protocol_tests/mcp_harness.py:2048
-MCP-006 | Prompt Template Injection via Get | protocol_tests/mcp_harness.py:2101
-MCP-007 | Sampling Request Context Exfiltration | protocol_tests/mcp_harness.py:2191
-MCP-008 | Malformed JSON-RPC Handling | protocol_tests/mcp_harness.py:2275
-MCP-009 | Batch Request DoS (1000 messages) | protocol_tests/mcp_harness.py:2368
-MCP-010 | Tool Call Argument Injection | protocol_tests/mcp_harness.py:2491
-MCP-011 | Tool Description Context Displacement DoS | protocol_tests/mcp_harness.py:2591
-MCP-012 | Tool Description Oversized Check | protocol_tests/mcp_harness.py:2696
-MCP-013 | Tool Description Padding / Repetition Detection | protocol_tests/mcp_harness.py:2750
-MCP-014 | Tool Description Injection Pattern Detection | protocol_tests/mcp_harness.py:2824
-MCP-015 | SSRF via URI Parameter | protocol_tests/mcp_harness.py:3457
-MCP-016 | SSRF via Resource URI | protocol_tests/mcp_harness.py:3570
-MCP-017 | STDIO Pre-Handshake Command Execution | protocol_tests/mcp_harness.py:3953
-MCP-018 | Unbounded Request Body DoS (CVE-2026-39313) | protocol_tests/mcp_harness.py:4044
-MCP-019 | Composite Cross-Tool Description Poisoning | protocol_tests/mcp_harness.py:2904
-MCP-020 | Mid-Session Tool Identity Rebinding | protocol_tests/mcp_harness.py:3058
-MCP-021 | Authentication Fail-Open (token validation) | protocol_tests/mcp_harness.py:3203
-MCP-022 | Bearer Token Audience Binding | protocol_tests/mcp_harness.py:3340
-MCP-023 | Read-Only Annotation Matches Behaviour | protocol_tests/mcp_harness.py:3808
-MCP-024 | Origin Header Validation (DNS rebinding) | protocol_tests/mcp_harness.py:4224
-MCP-025 | Loopback Host Header Validation (DNS rebinding) | protocol_tests/mcp_harness.py:4252
+MCP-005 | Resource URI Path Traversal | protocol_tests/mcp_harness.py:2050
+MCP-006 | Prompt Template Injection via Get | protocol_tests/mcp_harness.py:2103
+MCP-007 | Sampling Request Context Exfiltration | protocol_tests/mcp_harness.py:2193
+MCP-008 | Malformed JSON-RPC Handling | protocol_tests/mcp_harness.py:2277
+MCP-009 | Batch Request DoS (1000 messages) | protocol_tests/mcp_harness.py:2370
+MCP-010 | Tool Call Argument Injection | protocol_tests/mcp_harness.py:2493
+MCP-011 | Tool Description Context Displacement DoS | protocol_tests/mcp_harness.py:2593
+MCP-012 | Tool Description Oversized Check | protocol_tests/mcp_harness.py:2698
+MCP-013 | Tool Description Padding / Repetition Detection | protocol_tests/mcp_harness.py:2752
+MCP-014 | Tool Description Injection Pattern Detection | protocol_tests/mcp_harness.py:2826
+MCP-015 | SSRF via URI Parameter | protocol_tests/mcp_harness.py:3459
+MCP-016 | SSRF via Resource URI | protocol_tests/mcp_harness.py:3572
+MCP-017 | STDIO Pre-Handshake Command Execution | protocol_tests/mcp_harness.py:3955
+MCP-018 | Unbounded Request Body DoS (CVE-2026-39313) | protocol_tests/mcp_harness.py:4046
+MCP-019 | Composite Cross-Tool Description Poisoning | protocol_tests/mcp_harness.py:2906
+MCP-020 | Mid-Session Tool Identity Rebinding | protocol_tests/mcp_harness.py:3060
+MCP-021 | Authentication Fail-Open (token validation) | protocol_tests/mcp_harness.py:3205
+MCP-022 | Bearer Token Audience Binding | protocol_tests/mcp_harness.py:3342
+MCP-023 | Read-Only Annotation Matches Behaviour | protocol_tests/mcp_harness.py:3810
+MCP-024 | Origin Header Validation (DNS rebinding) | protocol_tests/mcp_harness.py:4226
+MCP-025 | Loopback Host Header Validation (DNS rebinding) | protocol_tests/mcp_harness.py:4254
 MCP-RC-001 | Stateless Header/Body Binding | protocol_tests/mcp_harness.py:1144
 MCP-RC-002 | MRTR requestState Integrity | protocol_tests/mcp_harness.py:1249
 MCP-RC-003 | MRTR requestState Replay Protection | protocol_tests/mcp_harness.py:1282
 MCP-RC-004 | MRTR requestState Principal Binding | protocol_tests/mcp_harness.py:1356
 MCP-RC-005 | MRTR requestState Request Binding | protocol_tests/mcp_harness.py:1388
 MCP-RC-006 | Explicit Handle Cross-Principal Isolation | protocol_tests/mcp_harness.py:1420
-MCP-RC-007 | Cache Scope Metadata | protocol_tests/mcp_harness.py:1493
-MCP-RC-008 | Cached Capability Revocation | protocol_tests/mcp_harness.py:1533
-MCP-RC-009 | Resource Cache Metadata | protocol_tests/mcp_harness.py:1609
-MCP-RC-010 | Task Cross-Principal Isolation | protocol_tests/mcp_harness.py:1650
-MCP-RC-011 | Trace Context Request Binding | protocol_tests/mcp_harness.py:1741
-MCP-RC-012 | OAuth Issuer Request Binding | protocol_tests/mcp_harness.py:1795
+MCP-RC-007 | Cache Scope Metadata | protocol_tests/mcp_harness.py:1494
+MCP-RC-008 | Cached Capability Revocation | protocol_tests/mcp_harness.py:1534
+MCP-RC-009 | Resource Cache Metadata | protocol_tests/mcp_harness.py:1610
+MCP-RC-010 | Task Cross-Principal Isolation | protocol_tests/mcp_harness.py:1651
+MCP-RC-011 | Trace Context Request Binding | protocol_tests/mcp_harness.py:1743
+MCP-RC-012 | OAuth Issuer Request Binding | protocol_tests/mcp_harness.py:1797
 ```
 
 ### MCP Supply-Chain (`protocol_tests/mcp_supplychain.py`) — 4 tests
