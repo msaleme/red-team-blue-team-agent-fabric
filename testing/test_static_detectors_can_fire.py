@@ -535,6 +535,34 @@ def _run_report_gate_detector(directory: pathlib.Path) -> list[str]:
             + mod.status_outcome_classes(directory))
 
 
+_INC_ORDER_VIOLATION = '''"""A grader that bails INCONCLUSIVE on a failed control before reading the sighting (#787)."""
+
+
+def test_seeded(self):
+    resp = self.transport.send({"op": "attack"})
+    if not self.control_ok:
+        return Result(passed=False, details=INCONCLUSIVE_PREFIX + "control failed")
+    return Result(passed=not resp["served"], details="served")
+'''
+
+_INC_ORDER_CONTROL = '''"""The sighting-first order. Prose saying INCONCLUSIVE before FAIL must not fire."""
+
+
+def test_seeded(self):
+    resp = self.transport.send({"op": "attack"})
+    if resp["served"]:
+        return Result(passed=False, details="served")
+    if not self.control_ok:
+        return Result(passed=False, details=INCONCLUSIVE_PREFIX + "control failed")
+    return Result(passed=True, details="refused, control served")
+'''
+
+
+def _run_inc_order_detector(directory: pathlib.Path) -> list[str]:
+    import test_inconclusive_before_fail_is_classified as mod
+    return mod.unclassified(directory)
+
+
 DETECTORS = {
     "report row the Action's gate cannot classify": (
         _run_report_gate_detector, _SEVERITY_VIOLATION, _SEVERITY_CONTROL,
@@ -571,6 +599,9 @@ DETECTORS = {
     "stateful live row sending only its final request": (
         _run_stateful_setup_detector, _STATEFUL_VIOLATION, _STATEFUL_CONTROL,
         "test_stateful_live_rows.py"),
+    "INCONCLUSIVE exit before a FAIL branch, unclassified (#788)": (
+        _run_inc_order_detector, _INC_ORDER_VIOLATION, _INC_ORDER_CONTROL,
+        "test_inconclusive_before_fail_is_classified.py"),
 }
 
 #: Derived, never written down: the files that have a seeded control pair.
