@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.34.0] - 2026-12-16
+
+Two DNS-rebinding checks and a verdict-order correction. MCP-024 and MCP-025 test that an MCP
+server refuses a foreign `Origin` and, on a loopback target, a foreign `Host` (#792). MCP-021,
+MCP-022 and CVE-005 graded an observed violation INCONCLUSIVE when a control failed; the sighting
+is now graded first (#788), and a guard holds every grader to that order. Re-run MCP-021, MCP-022
+and CVE-005 if a past INCONCLUSIVE names a rejected or indeterminate configured credential or a
+refused unsigned control. 676 -> 678 tests; test-bearing modules unchanged at 50.
+
 ### Added
 
 - **MCP-024 (Origin Header Validation) and MCP-025 (Loopback Host Header Validation),
