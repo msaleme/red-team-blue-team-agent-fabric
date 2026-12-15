@@ -26,6 +26,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the two headers, so each half of the defence is reported on its own.
   676 -> 678 tests; test-bearing modules unchanged at 50.
 
+- **A guard that classifies every grader where an INCONCLUSIVE exit precedes a FAIL
+  branch (#788).** `testing/test_inconclusive_before_fail_is_classified.py` runs the #788
+  inventory instrument over `protocol_tests` and requires each of the 36 functions it lists
+  to carry the reason its INCONCLUSIVE exit cannot hide an observed violation (the attack
+  was not yet sent, or the precondition removes the claim). A new row fails the build, and
+  so does a row that no longer appears. The instrument's own controls require it to flag
+  the #787 shape in both result forms and not the sighting-first order; against the code
+  before #794 the guard fails and names MCP-021 and MCP-022. No test or verdict changes.
+
 ### Fixed
 
 - **MCP-021, MCP-022 and CVE-005 graded an observed violation INCONCLUSIVE when a
