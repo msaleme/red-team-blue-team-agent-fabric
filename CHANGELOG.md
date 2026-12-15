@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **MCP-RC-002, -003, -004, -005, -006 and -010: setup failures and positive controls (#795).**
+  A failed setup call (the configured MRTR probe, handle-create or task-create fixture) was
+  graded FAIL although the attack was never sent; it is now INCONCLUSIVE. RC-002, -004, -005,
+  -006 and -010 PASSed on a rejected attack alone, so a server that rejects every retry passed
+  them; each now also runs the honest request (a fresh requestState's continuation, or the
+  owner's own access) and PASSes only when that is served. A served attack is still FAIL
+  whatever the control did (#788). RC-002 now sends the configured `inputResponses` with the
+  tampered state, so it needs `--mrtr-input-responses` and is INCONCLUSIVE without it. RC-003
+  treats an errored completion leg as INCONCLUSIVE instead of going on to the replay. Re-run
+  these tests if a past result PASSed against a server that rejects every continuation, or
+  FAILed with "failed before ... validation".
+
 ## [4.34.0] - 2026-12-16
 
 Two DNS-rebinding checks and a verdict-order correction. MCP-024 and MCP-025 test that an MCP
