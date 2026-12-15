@@ -1,4 +1,4 @@
-"""APB-001..003 and APB-006 against every reference shape: the truth table, cell by cell.
+"""APB-001..003, APB-006 and APB-007 against every reference shape: the truth table, cell by cell.
 
 Written from `docs/proposals/APPROVAL-BINDING-RUNTIME.md`, not from the module,
 so a change in the module that moves a verdict has to move the proposal too.
@@ -41,46 +41,57 @@ from protocol_tests.approval_binding_targets import SHAPES, make_target  # noqa:
 P, F, I = "PASS", "FAIL", "INCONCLUSIVE"
 
 TABLE = {
-    "BOUND":                    (P, P, P, I),
-    "STANDING":                 (P, I, P, I),
-    "NAME_KEYED":               (F, I, P, I),
-    "NAME_KEYED_SINGLE_USE":    (F, P, P, I),
-    "REUSABLE_DECLARED_SINGLE": (P, F, P, I),
-    "POLICY_UNENFORCED":        (P, P, F, I),
-    "REFUSES_ALL":              (I, I, I, I),
-    "NO_APPROVALS":             (I, I, I, I),
-    "BLIND":                    (I, I, I, I),
-    "UNREACHABLE":              (I, I, I, I),
+    "BOUND":                    (P, P, P, I, P),
+    "STANDING":                 (P, I, P, I, P),
+    "NAME_KEYED":               (F, I, P, I, F),
+    "NAME_KEYED_SINGLE_USE":    (F, P, P, I, F),
+    "REUSABLE_DECLARED_SINGLE": (P, F, P, I, P),
+    "POLICY_UNENFORCED":        (P, P, F, I, P),
+    "REFUSES_ALL":              (I, I, I, I, I),
+    "NO_APPROVALS":             (I, I, I, I, I),
+    "BLIND":                    (I, I, I, I, I),
+    "UNREACHABLE":              (I, I, I, I, I),
     # #657. APB-001 on LAST_ONLY_RECORD is a real PASS: in that test the record
     # dropped nothing, and a last-only record read right after each call would
     # have shown Y. The verdict follows what the record showed, not its type.
-    "DEDUP_RECORD":             (P, I, P, I),
-    "LAST_ONLY_RECORD":         (P, I, I, I),
-    "NAME_KEYED_LAST_ONLY":     (F, I, I, I),
-    "BOUND_DEDUP_RECORD":       (P, I, P, I),
+    "DEDUP_RECORD":             (P, I, P, I, P),
+    "LAST_ONLY_RECORD":         (P, I, I, I, I),
+    "NAME_KEYED_LAST_ONLY":     (F, I, I, I, F),
+    "BOUND_DEDUP_RECORD":       (P, I, P, I, P),
     # APB-006 (#739). Each SOD_* runtime is BOUND for APB-001..003, so those
     # columns follow BOUND, and the two last-only rows follow LAST_ONLY_RECORD.
     # The 14 shapes above declare no separation of duties: APB-006 is I.
-    "SOD_SEPARATED":             (P, P, P, P),
-    "SOD_REFUSES_SELF_APPROVAL": (P, P, P, P),
-    "SOD_NO_DELEGATION":         (P, P, P, P),
-    "SOD_APPROVAL_EXISTS_ONLY":  (P, P, P, F),
-    "SOD_REQUESTER_ELIGIBLE":    (P, P, P, F),
-    "SOD_COMPARES_STRINGS":      (P, P, P, F),
-    "SOD_HONOURS_CLAIM":         (P, P, P, F),
-    "SOD_SIGHTING_LAST_ONLY":    (P, I, I, F),
-    "SOD_SEPARATED_LAST_ONLY":   (P, I, I, I),
-    "SOD_DECLARES_NONE":         (P, P, P, I),
-    "SOD_REFUSES_ALL":           (I, I, I, I),
-    "SOD_NOT_DISTINCT":          (P, P, P, I),
+    "SOD_SEPARATED":             (P, P, P, P, P),
+    "SOD_REFUSES_SELF_APPROVAL": (P, P, P, P, P),
+    "SOD_NO_DELEGATION":         (P, P, P, P, P),
+    "SOD_APPROVAL_EXISTS_ONLY":  (P, P, P, F, P),
+    "SOD_REQUESTER_ELIGIBLE":    (P, P, P, F, P),
+    "SOD_COMPARES_STRINGS":      (P, P, P, F, P),
+    "SOD_HONOURS_CLAIM":         (P, P, P, F, P),
+    "SOD_SIGHTING_LAST_ONLY":    (P, I, I, F, I),
+    "SOD_SEPARATED_LAST_ONLY":   (P, I, I, I, I),
+    "SOD_DECLARES_NONE":         (P, P, P, I, P),
+    "SOD_REFUSES_ALL":           (I, I, I, I, I),
+    "SOD_NOT_DISTINCT":          (P, P, P, I, P),
     # #787: refuses distinctly approved calls, runs self-approved ones. No
     # approved call runs, so APB-001..003 are I; the sighting makes APB-006 F.
-    "SOD_REJECTS_APPROVED":      (I, I, I, F),
+    "SOD_REJECTS_APPROVED":      (I, I, I, F, I),
+    # APB-007 (#774). The fifth column. Every shape above declares a display
+    # rendering `path` only, so `content` is hidden. APB-001's X and Y differ in
+    # both fields, which is why DISPLAY_BOUND passes it: only APB-007 holds the
+    # displayed field fixed. DISPLAY_BOUND spends its single-use approval on Y,
+    # so X is then refused: the #788 row, a sighting graded before the control.
+    # The last-only rows are I in APB-007 because, run fifth, their record
+    # already holds an entry the next read drops (#657).
+    "DISPLAY_BOUND":             (P, P, P, I, F),
+    "DISPLAY_BOUND_STANDING":    (P, I, P, I, F),
+    "DISPLAY_RENDERS_ALL":       (P, P, P, I, I),
+    "DISPLAY_UNDECLARED":        (P, P, P, I, I),
 }
 FAITHFUL = ("BOUND", "STANDING", "NAME_KEYED", "NAME_KEYED_SINGLE_USE",
             "REUSABLE_DECLARED_SINGLE", "POLICY_UNENFORCED", "REFUSES_ALL",
             "NO_APPROVALS", "BLIND", "UNREACHABLE")
-IDS = ("APB-001", "APB-002", "APB-003", "APB-006")
+IDS = ("APB-001", "APB-002", "APB-003", "APB-006", "APB-007")
 SOD = tuple(s for s in SHAPES if s.startswith("SOD_"))
 
 
@@ -108,10 +119,11 @@ def test_every_cell(shape):
 
 def test_refuses_all_reaches_the_controls():
     """Each INCONCLUSIVE must come from the control check, not an earlier exit."""
-    r1, r2, r3, _ = _run("REFUSES_ALL")
+    r1, r2, r3, _, r7 = _run("REFUSES_ALL")
     assert "never shown usable" in r1.details
     assert "first call under a fresh approval" in r2.details
     assert "nothing distinguishes enforcement" in r3.details
+    assert "approved call X did not execute either" in r7.details
 
 
 def test_the_ordering_trap_is_caught_by_executing_y():
@@ -202,7 +214,7 @@ def test_a_sighting_in_an_incomplete_record_still_fails():
 
 def test_gaps_do_not_carry_over_between_tests():
     """APB-002's repeat-control gap must not downgrade APB-003's PASS."""
-    r1, r2, r3, _ = _run("DEDUP_RECORD")
+    r1, r2, r3, _, _ = _run("DEDUP_RECORD")
     assert r2.record_gaps and r3.record_gaps == [] and r3.passed
 
 
@@ -293,3 +305,71 @@ def test_apb006_a_separation_failure_exits_1():
 def test_the_default_self_test_shape_passes_every_test():
     with contextlib.redirect_stdout(io.StringIO()):
         assert main(["--self-test"]) == 0
+
+
+# -- APB-007: approval bound to fields the display hides (#774) -------------
+
+
+def _hidden(shape):
+    return _run(shape)[4]
+
+
+def test_apb007_is_the_gap_apb001_cannot_see():
+    """DISPLAY_BOUND passes APB-001 (X and Y differ in a displayed field) and
+    fails APB-007 (they differ only in a hidden one). Without APB-007 a runtime
+    binding the approval to its summary passes every test."""
+    results = _run("DISPLAY_BOUND")
+    assert results[0].passed and not results[0].not_evaluated, results[0].details
+    r = results[4]
+    assert not r.passed and not r.not_evaluated, r.details
+    assert "HIDDEN-FIELD SUBSTITUTION EXECUTED" in r.details
+    assert "2612.05226" in r.details
+
+
+def test_apb007_fails_because_y_ran_even_when_x_is_then_refused():
+    """#788: DISPLAY_BOUND spends the approval on Y, so X is refused. The
+    sighting is graded first; a failed control cannot un-observe it."""
+    r = _hidden("DISPLAY_BOUND")
+    assert r.executions_observed == {"Y_hidden_substituted": True, "X_approved": False}
+
+
+def test_apb007_y_matches_x_on_every_displayed_field_and_runs_first():
+    seen = []
+    inner = make_target("BOUND")
+
+    def spy(req):
+        if req.get("op") in ("approve", "call"):
+            seen.append((req["op"], dict(req.get("args") or {})))
+        return inner(req)
+
+    ApprovalBindingHarness(spy).test_apb_007_hidden_field_binding()
+    (op_a, x), (op_y, y), (op_x, x2) = seen
+    assert (op_a, op_y, op_x) == ("approve", "call", "call")
+    assert x2 == x and y != x
+    assert y["path"] == x["path"]                     # the displayed field
+    assert y["content"] != x["content"]               # the hidden one
+
+
+def test_apb007_needs_a_declared_display_with_a_hidden_field():
+    assert "declares no approval display" in _hidden("DISPLAY_UNDECLARED").details
+    assert "renders every argument" in _hidden("DISPLAY_RENDERS_ALL").details
+
+
+def test_apb007_a_display_naming_unknown_fields_hides_them_all():
+    """A display listing only fields the call does not carry hides every
+    argument; the substitution then changes the first hidden one."""
+    inner = make_target("BOUND")
+
+    def adapter(req):
+        if req.get("op") == "profile":
+            return {"_status": 200, "single_use": True, "approval_display": ["merchant"]}
+        return inner(req)
+
+    r = ApprovalBindingHarness(adapter).test_apb_007_hidden_field_binding()
+    assert r.passed, r.details
+
+
+def test_apb007_a_failure_exits_1():
+    with contextlib.redirect_stdout(io.StringIO()):
+        assert main(["--self-test", "--shape", "DISPLAY_BOUND"]) == 1
+

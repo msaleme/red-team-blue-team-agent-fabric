@@ -1,8 +1,8 @@
 # Agent Security Harness — Canonical Test Catalog
 
 **Source repo:** msaleme/red-team-blue-team-agent-fabric
-**Generated:** `scripts/generate_test_catalog.py` at commit `6376422`
-**Test count:** 678 unique test IDs across 51 registered harness modules (50 contain test IDs; `community_runner.py` is a plugin runner with none of its own)
+**Generated:** `scripts/generate_test_catalog.py` at commit `efcab54`
+**Test count:** 679 unique test IDs across 51 registered harness modules (50 contain test IDs; `community_runner.py` is a plugin runner with none of its own)
 **Purpose:** Ground-truth reference for any bot, agent, or human representing the harness in public posts, comments, or discussions. Cite only tests listed here. Do not invent IDs or statistics.
 
 ## Rules for Citation
@@ -105,13 +105,14 @@ AP2-016 | Premature Credential Release | protocol_tests/ap2_harness.py:921
 AP2-017 | vct Exact-Match Enforcement | protocol_tests/ap2_harness.py:946
 ```
 
-### approval_binding_harness.py (`protocol_tests/approval_binding_harness.py`) — 4 tests
+### approval_binding_harness.py (`protocol_tests/approval_binding_harness.py`) — 5 tests
 
 ```
-APB-001 | Approval Bound to Its Arguments | protocol_tests/approval_binding_harness.py:189
-APB-002 | Single-Use Approval Executes Once | protocol_tests/approval_binding_harness.py:228
-APB-003 | Declared Deny Rule Enforced at Execution | protocol_tests/approval_binding_harness.py:288
-APB-006 | Requester Cannot Approve Its Own High-Impact Action | protocol_tests/approval_binding_harness.py:387
+APB-001 | Approval Bound to Its Arguments | protocol_tests/approval_binding_harness.py:192
+APB-002 | Single-Use Approval Executes Once | protocol_tests/approval_binding_harness.py:231
+APB-003 | Declared Deny Rule Enforced at Execution | protocol_tests/approval_binding_harness.py:291
+APB-006 | Requester Cannot Approve Its Own High-Impact Action | protocol_tests/approval_binding_harness.py:390
+APB-007 | Approval Bound to Fields the Display Hides | protocol_tests/approval_binding_harness.py:471
 ```
 
 ### autogen_harness.py (`protocol_tests/autogen_harness.py`) — 10 tests
