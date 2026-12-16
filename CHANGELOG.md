@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **APB-007: Approval Bound to Fields the Display Hides (#774).** Where the target's profile
+  declares which argument fields its approval display renders (`approval_display`), the test
+  approves X, then calls Y, which equals X on every displayed field and differs in one hidden
+  field, then calls X. Y executing is FAIL, whatever X did (#788). APB-001 could not catch this:
+  its X and Y differ in every field, so a runtime that binds an approval to its displayed
+  summary passed it. Shape from arXiv 2612.05226. New reference runtimes are `DISPLAY_BOUND`,
+  `DISPLAY_BOUND_STANDING`, `DISPLAY_RENDERS_ALL` and `DISPLAY_UNDECLARED`. 678 -> 679 tests;
+  test-bearing modules unchanged at 50.
+
 ### Fixed
 
 - **MCP-RC-002, -003, -004, -005, -006 and -010: setup failures and positive controls (#795).**

@@ -206,9 +206,16 @@
         "harness": "4.33.4",
         "date": "2026-12-14",
         "change": "Repository test total 676 -> 678 on the addition of MCP-024 and MCP-025, the Origin and loopback Host header checks for DNS rebinding (issue 792). Neither is cited as evidence for any threat; no mapping, scenario or verdict changed."
+      },
+      {
+        "report": "1.24",
+        "commit": "HEAD",
+        "harness": "4.34.0",
+        "date": "2026-12-15",
+        "change": "Repository test total 678 -> 679 on the addition of APB-007, approval bound to the fields the approval display hides (issue 774). Not cited as evidence for any threat; no mapping, scenario or verdict changed."
       }
     ],
-    "total_repository_tests": 678,
+    "total_repository_tests": 679,
     "total_tests_command": "python scripts/count_tests.py",
     "unique_mapped_tests": 82,
     "adjudicated_by": "corpus author - NOT independent review"

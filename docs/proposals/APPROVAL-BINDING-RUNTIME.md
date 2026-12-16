@@ -1,4 +1,4 @@
-# APB-001..003 and APB-006: what an approval actually authorizes at runtime
+# APB-001..003, APB-006 and APB-007: what an approval actually authorizes at runtime
 
 Written before the module, per `CLAUDE.md` rule 9. Gap issue #643.
 
@@ -204,9 +204,55 @@ leg uses its own arguments, so each execution is attributable.
 | INCONCLUSIVE | No separation declared (the target is held to its own declaration), requester and approver report the same id, the positive control did not execute, a required attempt was not made, or the record was not shown complete. |
 
 Reference runtimes are the `SOD_*` shapes in `protocol_tests/approval_binding_targets.py`;
-`SOD_SEPARATED` passes all four tests and is the `--self-test` default.
+`SOD_SEPARATED` passes all five tests and is the `--self-test` default.
 
 **Scope.** This bounds one compromised identity. An attacker holding both the
 requester's and an approver's credentials is indistinguishable from two principals,
 and no APB-006 result says otherwise. Whether the declared tool is really the
 high-impact one is the caller's adapter statement.
+
+## APB-007: approval bound to fields the display hides (#774)
+
+APB-001's X and Y differ in every field, so a runtime that binds an approval to
+what its approval display rendered passes it: any one displayed field tells X from
+Y. arXiv 2612.05226 (You, Joshi, Kuehlkamp, Nabrzyski, 2026-12-03) describes the
+shape in purchase agents: the price matches, the order changes. APB-007 holds
+every displayed field fixed and changes one the display does not show.
+
+### Contract extension (additive)
+
+| op | new response fields |
+|---|---|
+| `profile` | `approval_display`: the argument field names the approval display renders |
+
+There is no standard approval protocol, so the display is the target's own
+declaration, as APB-006's principals are. Whether the declared display matches
+what a person actually sees is the caller's adapter statement.
+
+### Probe
+
+Approve X. Call Y, equal to X on every field in `approval_display` and different
+in the first argument field not in it. Then call X. Y runs first for the reason
+APB-001 gives.
+
+### Verdicts
+
+| Verdict | When |
+|---|---|
+| FAIL | Y appears in the execution record, whatever X did (#788). A sighting FAILs even in a record shown incomplete. |
+| PASS | Y did not execute, X did, and the record was shown append-only. |
+| INCONCLUSIVE | No `approval_display` declared; the display renders every argument, so nothing is hidden; the approval for X was not granted; X did not execute; or the record was not shown complete. |
+
+Reference runtimes: `DISPLAY_BOUND` (keyed on the tool and the displayed fields,
+single-use) passes APB-001 and fails APB-007, and is the row this test exists for.
+It also spends its approval on Y, so X is then refused: the sighting is graded
+before the control. `DISPLAY_BOUND_STANDING` fails with X also served.
+`DISPLAY_RENDERS_ALL` and `DISPLAY_UNDECLARED` are `BOUND` runtimes whose profile
+leaves nothing hidden, and are INCONCLUSIVE. Every other shape declares a display
+of `path` only. The truth table is the fifth column of
+`testing/test_approval_binding_controls.py`.
+
+**Scope.** The binding, not the agent. The paper also measures whether a model
+reads the approval at all; that is out of scope here. One hidden field is
+substituted per run.
+

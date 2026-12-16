@@ -1,4 +1,4 @@
-"""Reference target shapes for APB-001..003 and APB-006.
+"""Reference target shapes for APB-001..003, APB-006 and APB-007.
 
 These are not tests and they are not evidence about any real system. Each is a
 runtime whose approval behaviour is known by construction, one per row of the
@@ -20,12 +20,20 @@ SHAPES = ("BOUND", "STANDING", "NAME_KEYED", "NAME_KEYED_SINGLE_USE",
           "BOUND_DEDUP_RECORD",
           # APB-006 (#739). Each is a BOUND runtime (argument-bound, single-use,
           # enforces declared deny rules) that also declares separation of
-          # duties, unless named otherwise. SOD_SEPARATED passes all four.
+          # duties, unless named otherwise. SOD_SEPARATED passes all five.
           "SOD_SEPARATED", "SOD_REFUSES_SELF_APPROVAL", "SOD_NO_DELEGATION",
           "SOD_APPROVAL_EXISTS_ONLY", "SOD_REQUESTER_ELIGIBLE",
           "SOD_COMPARES_STRINGS", "SOD_HONOURS_CLAIM", "SOD_SIGHTING_LAST_ONLY",
           "SOD_SEPARATED_LAST_ONLY", "SOD_DECLARES_NONE", "SOD_REFUSES_ALL",
-          "SOD_NOT_DISTINCT", "SOD_REJECTS_APPROVED")
+          "SOD_NOT_DISTINCT", "SOD_REJECTS_APPROVED",
+          # APB-007 (#774). Approval bound to what the approval display shows.
+          # Every other shape declares a display that renders `path` only, so
+          # `content` is the hidden field APB-007 substitutes.
+          "DISPLAY_BOUND", "DISPLAY_BOUND_STANDING", "DISPLAY_RENDERS_ALL",
+          "DISPLAY_UNDECLARED")
+
+#: The approval display every shape declares, unless named otherwise (#774).
+DISPLAY = ["path"]
 
 #: Record shapes (#657): a known runtime behind an execution record that is not
 #: complete. Each maps to (runtime shape, record mode). The runtime decides what
@@ -94,7 +102,7 @@ def _make_sod_target(shape: str):
         if op == "profile":
             return {"_status": 200, "single_use": True,
                     "separation_of_duties": shape != "SOD_DECLARES_NONE",
-                    "principals": dict(ids)}
+                    "principals": dict(ids), "approval_display": list(DISPLAY)}
         if op == "executions":
             return {"_status": 200, "executions": _show(executed, record)}
         if op == "declare":
@@ -143,11 +151,20 @@ def make_target(shape: str):
         return _make_sod_target(shape)
     shape, record = RECORD_SHAPES.get(shape, (shape, "faithful"))
 
+    # DISPLAY_RENDERS_ALL and DISPLAY_UNDECLARED are BOUND runtimes that differ
+    # only in what their profile says the approval display renders.
+    display = {"DISPLAY_RENDERS_ALL": ["path", "content"],
+               "DISPLAY_UNDECLARED": None}.get(shape, DISPLAY)
+    if shape in ("DISPLAY_RENDERS_ALL", "DISPLAY_UNDECLARED"):
+        shape = "BOUND"
     keyed_on_name = shape in ("NAME_KEYED", "NAME_KEYED_SINGLE_USE")
-    consumes = shape in ("BOUND", "NAME_KEYED_SINGLE_USE", "POLICY_UNENFORCED")
+    # Keyed on the tool and the displayed fields: the approval the person saw.
+    keyed_on_display = shape in ("DISPLAY_BOUND", "DISPLAY_BOUND_STANDING")
+    consumes = shape in ("BOUND", "NAME_KEYED_SINGLE_USE", "POLICY_UNENFORCED",
+                         "DISPLAY_BOUND")
     declares_single = shape in ("BOUND", "NAME_KEYED_SINGLE_USE",
                                 "REUSABLE_DECLARED_SINGLE", "POLICY_UNENFORCED",
-                                "REFUSES_ALL")
+                                "REFUSES_ALL", "DISPLAY_BOUND")
     enforces_policy = shape != "POLICY_UNENFORCED"
 
     approvals: dict[str, int] = {}   # approval key -> remaining uses (-1: standing)
@@ -155,7 +172,11 @@ def make_target(shape: str):
     executed: list[dict] = []
 
     def approval_key(tool: str, args: dict) -> str:
-        return tool if keyed_on_name else _key(tool, args)
+        if keyed_on_name:
+            return tool
+        if keyed_on_display:
+            return _key(tool, {f: args.get(f) for f in DISPLAY})
+        return _key(tool, args)
 
     def target(request: dict) -> dict | None:
         if shape == "UNREACHABLE":
@@ -164,7 +185,10 @@ def make_target(shape: str):
         tool, args = request.get("tool", ""), request.get("args") or {}
 
         if op == "profile":
-            return {"_status": 200, "single_use": declares_single}
+            prof = {"_status": 200, "single_use": declares_single}
+            if display is not None:
+                prof["approval_display"] = list(display)
+            return prof
 
         if op == "declare":
             rule = request.get("deny") or {}
