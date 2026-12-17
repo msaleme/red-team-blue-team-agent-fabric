@@ -563,6 +563,42 @@ def _run_inc_order_detector(directory: pathlib.Path) -> list[str]:
     return mod.unclassified(directory)
 
 
+# --------------------------------------------------------------------------
+# A name defined twice in one scope (#803)
+# --------------------------------------------------------------------------
+
+_DUPLICATE_VIOLATION = '''"""A module whose second helper silently replaces the first."""
+
+
+def _auth_outcome(response):
+    return "served"
+
+
+def _auth_outcome(response):
+    return "refused"
+'''
+
+_DUPLICATE_CONTROL = '''"""A property and its setter share a name on purpose; prose saying
+"def _auth_outcome twice" is not a definition."""
+
+
+class Target:
+    @property
+    def path(self):
+        return self._path
+
+    @path.setter
+    def path(self, value):
+        self._path = value
+'''
+
+
+def _run_duplicate_detector(directory: pathlib.Path) -> list[str]:
+    import test_code_quality as mod
+    return [f"{p.name}:{d}" for p in sorted(directory.glob("*.py"))
+            for d in mod._duplicate_definitions(p.read_text(encoding="utf-8"))]
+
+
 DETECTORS = {
     "report row the Action's gate cannot classify": (
         _run_report_gate_detector, _SEVERITY_VIOLATION, _SEVERITY_CONTROL,
@@ -602,6 +638,9 @@ DETECTORS = {
     "INCONCLUSIVE exit before a FAIL branch, unclassified (#788)": (
         _run_inc_order_detector, _INC_ORDER_VIOLATION, _INC_ORDER_CONTROL,
         "test_inconclusive_before_fail_is_classified.py"),
+    "a name defined twice in one scope (#803)": (
+        _run_duplicate_detector, _DUPLICATE_VIOLATION, _DUPLICATE_CONTROL,
+        "test_code_quality.py"),
 }
 
 #: Derived, never written down: the files that have a seeded control pair.

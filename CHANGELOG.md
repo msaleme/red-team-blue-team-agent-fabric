@@ -9,6 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **MCP-026: Credential Required Where Declared (#803).** An MCP server that serves its tools
+  with no credential at all, on an address the harness can reach, had no failing test: MCP-021
+  tests how tokens are validated and is INCONCLUSIVE against such a server by design. MCP-026 is
+  policy-aware. With `--expect-auth`, declaring that the endpoint is meant to require a
+  credential, it sends `tools/list` with the configured `Authorization` credential (the control)
+  and without it (the probe), and a `tools/call` for a tool name that cannot exist, also without
+  it. A probe served without a credential is FAIL whatever the control did (#788); PASS needs the
+  control served and both probes refused with HTTP 401 or 403. Without `--expect-auth` nothing is
+  sent and the result is INCONCLUSIVE, because an open server may be intended. Shapes from
+  CircleCI's MCP server (GHSA-xv5j-cwgj-22r4) and Docker MCP Gateway (CVE-2026-76092).
+  679 -> 680 tests; test-bearing modules unchanged at 50.
 - **APB-007: Approval Bound to Fields the Display Hides (#774).** Where the target's profile
   declares which argument fields its approval display renders (`approval_display`), the test
   approves X, then calls Y, which equals X on every displayed field and differs in one hidden

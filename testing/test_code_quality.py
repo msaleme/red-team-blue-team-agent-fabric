@@ -884,6 +884,53 @@ class TestRegAP2(unittest.TestCase):
                         [r.test_id for r in results if r.passed or not r.not_evaluated])
 
 
+def _duplicate_definitions(source: str) -> list[str]:
+    """Names defined twice at module level, or twice in one class body."""
+    import ast
+    import collections
+
+    def _redefines(dec) -> bool:
+        # @x.setter / .getter / .deleter and @overload re-use a name on purpose.
+        if isinstance(dec, ast.Attribute) and dec.attr in ("setter", "getter", "deleter"):
+            return True
+        return (dec.id if isinstance(dec, ast.Name) else getattr(dec, "attr", "")) == "overload"
+
+    tree = ast.parse(source)
+    found = []
+    for scope, body in [("module", tree.body)] + [
+            (n.name, n.body) for n in ast.walk(tree) if isinstance(n, ast.ClassDef)]:
+        names = [n.name for n in body
+                 if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))
+                 and not any(_redefines(d) for d in getattr(n, "decorator_list", []))]
+        found += [f"{scope}.{k}" for k, v in collections.Counter(names).items() if v > 1]
+    return found
+
+
+class TestNoDuplicateDefinitions(unittest.TestCase):
+    """A second `def` with the same name silently replaces the first (#803).
+
+    MCP-026's first draft added a module-level `_auth_outcome` to mcp_harness.py,
+    which already had one: MCP-021's classifier. Python kept the later
+    definition, so MCP-021 and MCP-022 graded with MCP-026's rules and passed a
+    server that served garbage tokens. Only the full suite noticed.
+    """
+
+    def test_the_detector_fires(self) -> None:
+        self.assertEqual(_duplicate_definitions(
+            "def f():\n    pass\ndef f():\n    pass\n"
+            "class C:\n    def m(self):\n        pass\n    def m(self):\n        pass\n"),
+            ["module.f", "C.m"])
+        self.assertEqual(_duplicate_definitions("def f():\n    pass\ndef g():\n    pass\n"), [])
+        self.assertEqual(_duplicate_definitions(
+            "class C:\n    @property\n    def p(self):\n        pass\n"
+            "    @p.setter\n    def p(self, v):\n        pass\n"), [])
+
+    def test_no_protocol_module_defines_a_name_twice(self) -> None:
+        for path in sorted((Path(REPO_ROOT) / "protocol_tests").glob("*.py")):
+            with self.subTest(module=path.name):
+                self.assertEqual(_duplicate_definitions(path.read_text(encoding="utf-8")), [])
+
+
 if __name__ == "__main__":
     unittest.main()
 
@@ -954,3 +1001,4 @@ class TestCatalogIsCurrent(unittest.TestCase):
         catalog = (Path(REPO_ROOT) / "HARNESS_TEST_CATALOG.md").read_text()
         self.assertIn("scenario definitions, not executable protocol tests", catalog)
         self.assertIn("excluded from the test count above", catalog)
+

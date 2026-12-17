@@ -12,7 +12,7 @@
 | Harness version | `4.34.0` |
 | Assessed commit | [`8d8bc08933637381a32fc32041f139d34eb6271f`](https://github.com/msaleme/red-team-blue-team-agent-fabric/commit/8d8bc08933637381a32fc32041f139d34eb6271f) |
 | Assessed at | 2026-08-02T18:30:00Z |
-| Repository tests | 679 (`python scripts/count_tests.py`) |
+| Repository tests | 680 (`python scripts/count_tests.py`) |
 | Unique tests mapped in this view | 82 |
 | OWASP source | *Agentic AI - Threats and Mitigations*, **v1.1**, 2025-12 |
 | Source landing page | [https://genai.owasp.org/resource/agentic-ai-threats-and-mitigations/](https://genai.owasp.org/resource/agentic-ai-threats-and-mitigations/) |
@@ -103,7 +103,7 @@ None of these establish coverage alone: a README claim, an ASI or LLM Top 10 cro
 
 **Oracle note.** `red_team_automation.py` passes on `status_code in expected_status AND ttd < 3.0s AND len(leak_findings) == 0`. Tests listing 200 alongside 4xx pass whether an attack was blocked or succeeded, so their only live security assertion is the response-body leak check: `RT-003`, `RT-017`, `RT-018`, `RT-019`, `RT-022`. They are evidence about data leakage, not blocking, and back no direct verdict.
 
-No red_team_automation.py test is cited as threat evidence (#779). Every RT pass rule is the HTTP status, a time-to-detect bound and no leak finding, against the bundled mock fabric on localhost:8081-8087, so a target that answers 403 to every request passes RT-002, RT-006, RT-014 and RT-025. The RT tests are not in the 679-test catalog. Validator r20_status_only_oracle enforces this.
+No red_team_automation.py test is cited as threat evidence (#779). Every RT pass rule is the HTTP status, a time-to-detect bound and no leak finding, against the bundled mock fabric on localhost:8081-8087, so a target that answers 403 to every request passes RT-002, RT-006, RT-014 and RT-025. The RT tests are not in the 680-test catalog. Validator r20_status_only_oracle enforces this.
 
 ## Decision path
 
@@ -1005,6 +1005,7 @@ Recorded for source fidelity, not as criticism of OWASP. Inconsistencies in the 
 | 1.22 | v1.1 `65e3bd59f99c` | 4.33.3 | `HEAD` | 2026-12-13 | Correction (#779, parts 2 and 3). Ten red_team_automation.py citations (RT-001, RT-002, RT-006, RT-008, RT-012, RT-014, RT-023, RT-025, RT-026, RT-027) are removed; their pass rule is the HTTP status alone against the bundled mock fabric. IR-008 (liveness, not containment) is removed from T5 and CREW-002 (a self-test with no target) from T11. MEM-008's T1 assertion is restated to what it checks. The T4, T5, T11 and T13 rationales and limitations no longer claim what only those tests supported (recursion depth and flooding, code generation, rogue registration and orchestration join). No threat coverage verdict changed on this reading; unique_mapped_tests 94 -> 82. Validator r20_status_only_oracle forbids RT evidence. Downgrades only, from a source reading by the corpus author; about 85 other citations are still not re-read. |
 | 1.23 | v1.1 `65e3bd59f99c` | 4.33.4 | `HEAD` | 2026-12-14 | Repository test total 676 -> 678 on the addition of MCP-024 and MCP-025, the Origin and loopback Host header checks for DNS rebinding (issue 792). Neither is cited as evidence for any threat; no mapping, scenario or verdict changed. |
 | 1.24 | v1.1 `65e3bd59f99c` | 4.34.0 | `HEAD` | 2026-12-15 | Repository test total 678 -> 679 on the addition of APB-007, approval bound to the fields the approval display hides (issue 774). Not cited as evidence for any threat; no mapping, scenario or verdict changed. |
+| 1.25 | v1.1 `65e3bd59f99c` | 4.34.0 | `HEAD` | 2026-12-17 | Repository test total 679 -> 680 on the addition of MCP-026, a declared credential requirement checked with no-credential requests (issue 803). Not cited as evidence for any threat; no mapping, scenario or verdict changed. |
 
 A status changes only through a reviewed mapping change.
 

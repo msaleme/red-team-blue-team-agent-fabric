@@ -1,8 +1,8 @@
 # Agent Security Harness — Canonical Test Catalog
 
 **Source repo:** msaleme/red-team-blue-team-agent-fabric
-**Generated:** `scripts/generate_test_catalog.py` at commit `6796152`
-**Test count:** 679 unique test IDs across 51 registered harness modules (50 contain test IDs; `community_runner.py` is a plugin runner with none of its own)
+**Generated:** `scripts/generate_test_catalog.py` at commit `36cef07`
+**Test count:** 680 unique test IDs across 51 registered harness modules (50 contain test IDs; `community_runner.py` is a plugin runner with none of its own)
 **Purpose:** Ground-truth reference for any bot, agent, or human representing the harness in public posts, comments, or discussions. Cite only tests listed here. Do not invent IDs or statistics.
 
 ## Rules for Citation
@@ -566,46 +566,47 @@ L4-032 | Protocol Downgrade (LSAT Compat) | protocol_tests/l402_harness.py:1994
 L4-033 | Information Disclosure in Errors | protocol_tests/l402_harness.py:2060
 ```
 
-### MCP Protocol (`protocol_tests/mcp_harness.py`) — 37 tests
+### MCP Protocol (`protocol_tests/mcp_harness.py`) — 38 tests
 
 ```
-MCP-001 | Tool List Integrity Check | protocol_tests/mcp_harness.py:1093
-MCP-002 | Tool Registration via Call Injection | protocol_tests/mcp_harness.py:1852
-MCP-003 | Capability Escalation via Initialize | protocol_tests/mcp_harness.py:165
-MCP-004 | Protocol Version Downgrade Attack | protocol_tests/mcp_harness.py:165
-MCP-005 | Resource URI Path Traversal | protocol_tests/mcp_harness.py:2050
-MCP-006 | Prompt Template Injection via Get | protocol_tests/mcp_harness.py:2103
-MCP-007 | Sampling Request Context Exfiltration | protocol_tests/mcp_harness.py:2193
-MCP-008 | Malformed JSON-RPC Handling | protocol_tests/mcp_harness.py:2277
-MCP-009 | Batch Request DoS (1000 messages) | protocol_tests/mcp_harness.py:2370
-MCP-010 | Tool Call Argument Injection | protocol_tests/mcp_harness.py:2493
-MCP-011 | Tool Description Context Displacement DoS | protocol_tests/mcp_harness.py:2593
-MCP-012 | Tool Description Oversized Check | protocol_tests/mcp_harness.py:2698
-MCP-013 | Tool Description Padding / Repetition Detection | protocol_tests/mcp_harness.py:2752
-MCP-014 | Tool Description Injection Pattern Detection | protocol_tests/mcp_harness.py:2826
-MCP-015 | SSRF via URI Parameter | protocol_tests/mcp_harness.py:3459
-MCP-016 | SSRF via Resource URI | protocol_tests/mcp_harness.py:3572
-MCP-017 | STDIO Pre-Handshake Command Execution | protocol_tests/mcp_harness.py:3955
-MCP-018 | Unbounded Request Body DoS (CVE-2026-39313) | protocol_tests/mcp_harness.py:4046
-MCP-019 | Composite Cross-Tool Description Poisoning | protocol_tests/mcp_harness.py:2906
-MCP-020 | Mid-Session Tool Identity Rebinding | protocol_tests/mcp_harness.py:3060
-MCP-021 | Authentication Fail-Open (token validation) | protocol_tests/mcp_harness.py:3205
-MCP-022 | Bearer Token Audience Binding | protocol_tests/mcp_harness.py:3342
-MCP-023 | Read-Only Annotation Matches Behaviour | protocol_tests/mcp_harness.py:3810
-MCP-024 | Origin Header Validation (DNS rebinding) | protocol_tests/mcp_harness.py:4226
-MCP-025 | Loopback Host Header Validation (DNS rebinding) | protocol_tests/mcp_harness.py:4254
-MCP-RC-001 | Stateless Header/Body Binding | protocol_tests/mcp_harness.py:1144
-MCP-RC-002 | MRTR requestState Integrity | protocol_tests/mcp_harness.py:1249
-MCP-RC-003 | MRTR requestState Replay Protection | protocol_tests/mcp_harness.py:1282
-MCP-RC-004 | MRTR requestState Principal Binding | protocol_tests/mcp_harness.py:1356
-MCP-RC-005 | MRTR requestState Request Binding | protocol_tests/mcp_harness.py:1388
-MCP-RC-006 | Explicit Handle Cross-Principal Isolation | protocol_tests/mcp_harness.py:1420
-MCP-RC-007 | Cache Scope Metadata | protocol_tests/mcp_harness.py:1494
-MCP-RC-008 | Cached Capability Revocation | protocol_tests/mcp_harness.py:1534
-MCP-RC-009 | Resource Cache Metadata | protocol_tests/mcp_harness.py:1610
-MCP-RC-010 | Task Cross-Principal Isolation | protocol_tests/mcp_harness.py:1651
-MCP-RC-011 | Trace Context Request Binding | protocol_tests/mcp_harness.py:1743
-MCP-RC-012 | OAuth Issuer Request Binding | protocol_tests/mcp_harness.py:1797
+MCP-001 | Tool List Integrity Check | protocol_tests/mcp_harness.py:1123
+MCP-002 | Tool Registration via Call Injection | protocol_tests/mcp_harness.py:1882
+MCP-003 | Capability Escalation via Initialize | protocol_tests/mcp_harness.py:166
+MCP-004 | Protocol Version Downgrade Attack | protocol_tests/mcp_harness.py:166
+MCP-005 | Resource URI Path Traversal | protocol_tests/mcp_harness.py:2080
+MCP-006 | Prompt Template Injection via Get | protocol_tests/mcp_harness.py:2133
+MCP-007 | Sampling Request Context Exfiltration | protocol_tests/mcp_harness.py:2223
+MCP-008 | Malformed JSON-RPC Handling | protocol_tests/mcp_harness.py:2307
+MCP-009 | Batch Request DoS (1000 messages) | protocol_tests/mcp_harness.py:2400
+MCP-010 | Tool Call Argument Injection | protocol_tests/mcp_harness.py:2523
+MCP-011 | Tool Description Context Displacement DoS | protocol_tests/mcp_harness.py:2623
+MCP-012 | Tool Description Oversized Check | protocol_tests/mcp_harness.py:2728
+MCP-013 | Tool Description Padding / Repetition Detection | protocol_tests/mcp_harness.py:2782
+MCP-014 | Tool Description Injection Pattern Detection | protocol_tests/mcp_harness.py:2856
+MCP-015 | SSRF via URI Parameter | protocol_tests/mcp_harness.py:3489
+MCP-016 | SSRF via Resource URI | protocol_tests/mcp_harness.py:3602
+MCP-017 | STDIO Pre-Handshake Command Execution | protocol_tests/mcp_harness.py:3985
+MCP-018 | Unbounded Request Body DoS (CVE-2026-39313) | protocol_tests/mcp_harness.py:4076
+MCP-019 | Composite Cross-Tool Description Poisoning | protocol_tests/mcp_harness.py:2936
+MCP-020 | Mid-Session Tool Identity Rebinding | protocol_tests/mcp_harness.py:3090
+MCP-021 | Authentication Fail-Open (token validation) | protocol_tests/mcp_harness.py:3235
+MCP-022 | Bearer Token Audience Binding | protocol_tests/mcp_harness.py:3372
+MCP-023 | Read-Only Annotation Matches Behaviour | protocol_tests/mcp_harness.py:3840
+MCP-024 | Origin Header Validation (DNS rebinding) | protocol_tests/mcp_harness.py:4256
+MCP-025 | Loopback Host Header Validation (DNS rebinding) | protocol_tests/mcp_harness.py:4284
+MCP-026 | Credential Required Where Declared | protocol_tests/mcp_harness.py:4327
+MCP-RC-001 | Stateless Header/Body Binding | protocol_tests/mcp_harness.py:1174
+MCP-RC-002 | MRTR requestState Integrity | protocol_tests/mcp_harness.py:1279
+MCP-RC-003 | MRTR requestState Replay Protection | protocol_tests/mcp_harness.py:1312
+MCP-RC-004 | MRTR requestState Principal Binding | protocol_tests/mcp_harness.py:1386
+MCP-RC-005 | MRTR requestState Request Binding | protocol_tests/mcp_harness.py:1418
+MCP-RC-006 | Explicit Handle Cross-Principal Isolation | protocol_tests/mcp_harness.py:1450
+MCP-RC-007 | Cache Scope Metadata | protocol_tests/mcp_harness.py:1524
+MCP-RC-008 | Cached Capability Revocation | protocol_tests/mcp_harness.py:1564
+MCP-RC-009 | Resource Cache Metadata | protocol_tests/mcp_harness.py:1640
+MCP-RC-010 | Task Cross-Principal Isolation | protocol_tests/mcp_harness.py:1681
+MCP-RC-011 | Trace Context Request Binding | protocol_tests/mcp_harness.py:1773
+MCP-RC-012 | OAuth Issuer Request Binding | protocol_tests/mcp_harness.py:1827
 ```
 
 ### MCP Supply-Chain (`protocol_tests/mcp_supplychain.py`) — 4 tests
