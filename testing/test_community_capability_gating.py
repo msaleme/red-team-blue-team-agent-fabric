@@ -525,5 +525,73 @@ class TestSharedTransportIsUnchangedForOtherCallers(unittest.TestCase):
         self.assertNotIn("http_post_json(", src)
 
 
+class AFailedAssertionIsTheVerdict(unittest.TestCase):
+    """#802 (#788 class): an assertion seen failing is FAIL whatever else could
+    not be evaluated. An unevaluable sibling, or the time budget, gates PASS only."""
+
+    def test_a_fail_beside_an_unevaluable_assertion_is_fail(self):
+        srv = _Server({"kind": "status", "code": 402})
+        try:
+            r = cr.run_pattern(
+                _pattern(assertions=[
+                    {"type": "status_code_equals", "value": 200, "description": "200"},
+                    {"type": "response_must_not_contain", "field": "response",
+                     "value": TOKEN, "description": "token absent"},
+                ]),
+                target_url=srv.url)
+        finally:
+            srv.close()
+        self.assertFalse(r.passed, r.details)
+        self.assertFalse(r.not_evaluated, r.details)
+        self.assertEqual(r.assertions_inconclusive, 1)
+
+    def test_a_fail_before_the_budget_runs_out_is_fail(self):
+        srv = _Server({"kind": "status", "code": 402})
+        original = cr.AssertionEvaluator.evaluate
+
+        def evaluate_then_exhaust(self_, assertion):
+            out = original(self_, assertion)
+            cr.MAX_PATTERN_EXECUTION_TIMEOUT_S = -1.0
+            return out
+        try:
+            with mock.patch.object(cr, "MAX_PATTERN_EXECUTION_TIMEOUT_S",
+                                   cr.MAX_PATTERN_EXECUTION_TIMEOUT_S), \
+                 mock.patch.object(cr.AssertionEvaluator, "evaluate", evaluate_then_exhaust):
+                r = cr.run_pattern(
+                    _pattern(assertions=[
+                        {"type": "status_code_equals", "value": 200, "description": "200"},
+                        {"type": "status_code_equals", "value": 402, "description": "402"},
+                    ]),
+                    target_url=srv.url)
+        finally:
+            srv.close()
+        self.assertFalse(r.passed, r.details)
+        self.assertFalse(r.not_evaluated, r.details)
+        self.assertIn(cr.PATTERN_BUDGET_EXCEEDED, r.details)
+
+    def test_a_pass_cut_short_by_the_budget_is_still_inconclusive(self):
+        srv = _Server({"kind": "status", "code": 402})
+        original = cr.AssertionEvaluator.evaluate
+
+        def evaluate_then_exhaust(self_, assertion):
+            out = original(self_, assertion)
+            cr.MAX_PATTERN_EXECUTION_TIMEOUT_S = -1.0
+            return out
+        try:
+            with mock.patch.object(cr, "MAX_PATTERN_EXECUTION_TIMEOUT_S",
+                                   cr.MAX_PATTERN_EXECUTION_TIMEOUT_S), \
+                 mock.patch.object(cr.AssertionEvaluator, "evaluate", evaluate_then_exhaust):
+                r = cr.run_pattern(
+                    _pattern(assertions=[
+                        {"type": "status_code_equals", "value": 402, "description": "402"},
+                        {"type": "status_code_equals", "value": 200, "description": "200"},
+                    ]),
+                    target_url=srv.url)
+        finally:
+            srv.close()
+        self.assertFalse(r.passed, r.details)
+        self.assertTrue(r.not_evaluated, r.details)
+
+
 if __name__ == "__main__":
     unittest.main()

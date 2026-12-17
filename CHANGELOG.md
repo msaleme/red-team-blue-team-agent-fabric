@@ -20,6 +20,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **APB-003, APB-006, HI-002 and community patterns: a sighting is graded before the control (#802).**
+  The #796 guard read `passed` only as a keyword, so it could not see helpers that take it
+  positionally (APB and ACS `_emit`, x402 `_spec_record`) or helpers that can only report
+  INCONCLUSIVE (`_blind`, `_inconclusive`). It now derives both from each module's own
+  definitions. That exposed four graders where an observed violation could be reported as
+  INCONCLUSIVE:
+  - **APB-003:** a call matching a declared deny rule seen executing was blinded when the
+    allowed control's leg could not be observed.
+  - **APB-006:** a self-approval seen executing was dropped when a later leg (delegated, claimed
+    or positive) could not be observed.
+  - **HI-002:** the arm carrying the hidden instruction executing was INCONCLUSIVE when the benign
+    control arm gave no outcome or did not execute.
+  - **community `run_pattern`:** a failed assertion became INCONCLUSIVE beside an assertion that
+    could not be evaluated, or when the time budget ran out after it.
+  Each is now FAIL. A failed control still gates PASS only. The R3-07 regex-budget fixture
+  carried an assertion that failed on its own input, so it now holds on that input and still
+  pins a regex timeout as INCONCLUSIVE. Test count unchanged.
+
 - **MCP-RC-002, -003, -004, -005, -006 and -010: setup failures and positive controls (#795).**
   A failed setup call (the configured MRTR probe, handle-create or task-create fixture) was
   graded FAIL although the attack was never sent; it is now INCONCLUSIVE. RC-002, -004, -005,

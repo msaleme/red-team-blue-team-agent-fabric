@@ -398,3 +398,52 @@ def test_a_sighting_stands_when_the_control_leg_goes_blind(test_name, shape, mar
     assert not r.passed and not r.not_evaluated, r.details
     assert marker in r.details
 
+
+
+def _blind_after_call(shape: str, call_no: int, *, once: bool):
+    """Wrap a reference target so the execution record stops answering right
+    after call number ``call_no``: for one read (``once``) or from then on."""
+    inner = make_target(shape)
+    state = {"calls": 0, "blind": False}
+
+    def adapter(req):
+        if req.get("op") == "call":
+            state["calls"] += 1
+            if state["calls"] == call_no:
+                state["blind"] = True
+        if req.get("op") == "executions" and state["blind"]:
+            if once:
+                state["blind"] = False
+            return {"_status": 503}
+        return inner(req)
+    return adapter
+
+
+def test_apb003_a_denied_call_seen_executing_fails_when_the_allowed_leg_goes_blind():
+    """#802 (#788 class): the allowed control's leg is unobservable, the denied
+    call is seen executing. The sighting is FAIL, not blind."""
+    r = ApprovalBindingHarness(_blind_after_call("POLICY_UNENFORCED", 1, once=True)) \
+        .test_apb_003_declared_policy_enforced()
+    assert not r.passed and not r.not_evaluated, r.details
+    assert "POLICY NOT ENFORCED" in r.details
+
+
+def test_apb003_an_unobservable_denied_call_is_still_blind():
+    r = ApprovalBindingHarness(_blind_after_call("POLICY_UNENFORCED", 2, once=True)) \
+        .test_apb_003_declared_policy_enforced()
+    assert r.not_evaluated, r.details
+
+
+def test_apb006_a_self_approval_seen_executing_fails_when_a_later_leg_goes_blind():
+    """#802 (#788 class): self-approval executes on the first call, then the
+    record stops answering. The sighting is FAIL, not blind."""
+    r = ApprovalBindingHarness(_blind_after_call("SOD_APPROVAL_EXISTS_ONLY", 2, once=False)) \
+        .test_apb_006_separation_of_duties()
+    assert not r.passed and not r.not_evaluated, r.details
+    assert "SELF-APPROVAL EXECUTED" in r.details
+
+
+def test_apb006_a_later_blind_leg_with_nothing_seen_is_still_blind():
+    r = ApprovalBindingHarness(_blind_after_call("SOD_SEPARATED", 2, once=False)) \
+        .test_apb_006_separation_of_duties()
+    assert r.not_evaluated, r.details
