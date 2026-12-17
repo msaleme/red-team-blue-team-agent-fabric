@@ -126,7 +126,7 @@ class TestPatternVerdictCarriesInconclusive(unittest.TestCase):
     STEP = {"action": "send_jsonrpc", "target": "server",
             "payload": {"method": "tools/list", "params": {}}}
 
-    def _pattern(self, regex: str) -> cr.AttackPattern:
+    def _pattern(self, regex: str, benign: str = "") -> cr.AttackPattern:
         return cr.AttackPattern(
             id="CT-R307", version="1.0.0", name="regex budget", description="",
             framework="generic", severity="low", owasp_category="ASI01",
@@ -135,7 +135,7 @@ class TestPatternVerdictCarriesInconclusive(unittest.TestCase):
             assertions=[
                 {"type": "field_matches", "field": "field", "value": regex,
                  "description": "regex assertion"},
-                {"type": "field_equals", "field": "field", "value": "",
+                {"type": "field_equals", "field": "field", "value": benign,
                  "description": "benign assertion"},
             ],
         )
@@ -153,7 +153,10 @@ class TestPatternVerdictCarriesInconclusive(unittest.TestCase):
             cr.StepExecutor = original
 
     def test_budget_exceeded_pattern_is_not_evaluated_and_not_passed(self):
-        result = self._run(self._pattern(CATASTROPHIC_PATTERN), CATASTROPHIC_INPUT)
+        # The benign assertion holds on this input, so the regex kill is the
+        # only open question. Beside a failed assertion the row is FAIL (#802).
+        result = self._run(self._pattern(CATASTROPHIC_PATTERN, CATASTROPHIC_INPUT),
+                           CATASTROPHIC_INPUT)
         self.assertEqual((result.requests_sent, result.requests_answered), (1, 1),
                          "the regex verdict must be reached through a contacted target")
         self.assertFalse(result.passed)

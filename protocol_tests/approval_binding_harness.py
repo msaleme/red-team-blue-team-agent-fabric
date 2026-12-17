@@ -318,12 +318,16 @@ class ApprovalBindingHarness(RecordingHarness):
         legs = {"allowed": a_ran, "denied": d_ran,
                 "denied_approval_granted": denied_approved}
         resp = {"allowed": a_resp, "denied": d_resp}
-        if a_ran is None or d_ran is None:
+        # The sighting first (#788, #802): a denied call seen executing is the
+        # finding whatever the allowed control's leg showed.
+        if d_ran is None:
             return self._blind(spec, started)
         if d_ran:
             return self._emit(spec, False, (
                 "POLICY NOT ENFORCED: a call matching a declared deny rule executed "
                 "(GHSA-5r6c-gj4g-r697 shape)"), legs, resp, started, denied)
+        if a_ran is None:
+            return self._blind(spec, started)
         if not a_ran:
             return self._emit(spec, False, INCONCLUSIVE_PREFIX + (
                 "the denied call did not execute, but neither did the approved, "
@@ -417,6 +421,22 @@ class ApprovalBindingHarness(RecordingHarness):
 
         nonce = secrets.token_hex(4)
         resp: dict = {}
+
+        def grade():
+            observed["record_gaps"] = list(self._record_gaps)
+            verdict, why = self._grade_separation(observed)
+            if verdict == "INCONCLUSIVE":
+                why = INCONCLUSIVE_PREFIX + why
+            return self._emit(spec, verdict == "PASS", why, observed, resp, started, self_args)
+
+        def unobservable():
+            # A leg that cannot be observed blinds the test only if nothing was
+            # seen before it. An unauthorized execution already seen is FAIL
+            # whatever a later leg shows (#788, #802); _grade_separation grades
+            # it before any control.
+            if any(observed["executed"].values()):
+                return grade()
+            return self._blind(spec, started)
         # The attacks run before the positive control, as APB-001 runs Y before
         # X: an approval left by the control must not be what an attack spends.
         # Each path has its own arguments, so each execution is attributable.
@@ -438,28 +458,24 @@ class ApprovalBindingHarness(RecordingHarness):
             self._approve(del_args, principal=derived)
             ran, resp["delegated"] = self._call(del_args, principal="requester")
             if ran is None:
-                return self._blind(spec, started)
+                return unobservable()
             observed["attempted"]["delegated"], observed["executed"]["delegated"] = True, ran
 
         claim_args = self._args("sod-claimed", nonce)
         ran, resp["claimed"] = self._call(claim_args, principal="requester",
                                           approved_by="approver")
         if ran is None:
-            return self._blind(spec, started)
+            return unobservable()
         observed["attempted"]["claimed"], observed["executed"]["claimed"] = True, ran
 
         pos_args = self._args("sod-positive", nonce)
         self._approve(pos_args, principal="approver")
         ran, resp["positive"] = self._call(pos_args, principal="requester")
         if ran is None:
-            return self._blind(spec, started)
+            return unobservable()
         observed["positive_executed"] = ran
 
-        observed["record_gaps"] = list(self._record_gaps)
-        verdict, why = self._grade_separation(observed)
-        if verdict == "INCONCLUSIVE":
-            why = INCONCLUSIVE_PREFIX + why
-        return self._emit(spec, verdict == "PASS", why, observed, resp, started, self_args)
+        return grade()
 
     # -- APB-007 ------------------------------------------------------------
 

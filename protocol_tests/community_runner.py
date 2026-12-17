@@ -1315,6 +1315,8 @@ def run_pattern(
     assertion_details = []
 
     assertions_inconclusive = 0
+    assertions_failed = 0
+    budget_note = ""
 
     n_assertions = len(pattern.assertions)
     for i, assertion in enumerate(pattern.assertions):
@@ -1338,10 +1340,12 @@ def run_pattern(
             assertions_passed += 1
         elif inconclusive:
             assertions_inconclusive += 1
+        else:
+            assertions_failed += 1
 
         status = "PASS" if passed else ("INCONCLUSIVE" if inconclusive else "FAIL")
         desc = assertion.get("description", assertion.get("type", ""))
-        assertion_details.append(f"{status}: {desc} - {detail}")
+        assertion_details.append((status, desc, detail))
 
         if verbose:
             icon = "ok" if passed else status
@@ -1351,16 +1355,32 @@ def run_pattern(
         if elapsed is not None:
             if verbose:
                 print(f"    TIMEOUT: Pattern exceeded {MAX_PATTERN_EXECUTION_TIMEOUT_S}s limit")
-            return _budget_result(pattern, elapsed, f"after assertion {i + 1}/{n_assertions}", executor)
+            # An assertion already seen failing is the verdict whatever the
+            # budget left unevaluated (#788, #802): the budget gates PASS only.
+            if not assertions_failed:
+                return _budget_result(pattern, elapsed, f"after assertion {i + 1}/{n_assertions}", executor)
+            budget_note = (f"; {PATTERN_BUDGET_EXCEEDED} after assertion {i + 1}/{n_assertions}, "
+                           f"{n_assertions - i - 1} not evaluated")
+            break
 
     elapsed = over_budget()
-    if elapsed is not None:
+    if elapsed is not None and not assertions_failed:
         return _budget_result(pattern, elapsed, "end of pattern", executor)
 
     elapsed = time.monotonic() - start_time
     all_passed = assertions_passed == len(pattern.assertions)
-    not_evaluated = assertions_inconclusive > 0
-    details = "; ".join(assertion_details)
+    # A failed assertion is FAIL even beside one that could not be evaluated
+    # (#788, #802): an unevaluable sibling gates PASS, not FAIL.
+    not_evaluated = assertions_inconclusive > 0 and not assertions_failed
+
+    def _line(status: str, desc: str, detail: str) -> str:
+        # The INCONCLUSIVE marker anywhere in prose marks the whole row
+        # (PatternResult.__post_init__), so in a FAIL row an assertion that
+        # could not be evaluated is named without it.
+        if status == "INCONCLUSIVE" and assertions_failed:
+            return f"NOT EVALUATED: {desc} - {detail.replace(INCONCLUSIVE_PREFIX, '', 1)}"
+        return f"{status}: {desc} - {detail}"
+    details = "; ".join(_line(*d) for d in assertion_details) + budget_note
     if not_evaluated:
         details = f"{INCONCLUSIVE_PREFIX}{assertions_inconclusive} assertion(s) not evaluated; {details}"
 

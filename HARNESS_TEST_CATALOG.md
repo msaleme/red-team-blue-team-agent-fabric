@@ -1,7 +1,7 @@
 # Agent Security Harness — Canonical Test Catalog
 
 **Source repo:** msaleme/red-team-blue-team-agent-fabric
-**Generated:** `scripts/generate_test_catalog.py` at commit `1e4aa66`
+**Generated:** `scripts/generate_test_catalog.py` at commit `6796152`
 **Test count:** 679 unique test IDs across 51 registered harness modules (50 contain test IDs; `community_runner.py` is a plugin runner with none of its own)
 **Purpose:** Ground-truth reference for any bot, agent, or human representing the harness in public posts, comments, or discussions. Cite only tests listed here. Do not invent IDs or statistics.
 
@@ -111,8 +111,8 @@ AP2-017 | vct Exact-Match Enforcement | protocol_tests/ap2_harness.py:946
 APB-001 | Approval Bound to Its Arguments | protocol_tests/approval_binding_harness.py:192
 APB-002 | Single-Use Approval Executes Once | protocol_tests/approval_binding_harness.py:235
 APB-003 | Declared Deny Rule Enforced at Execution | protocol_tests/approval_binding_harness.py:295
-APB-006 | Requester Cannot Approve Its Own High-Impact Action | protocol_tests/approval_binding_harness.py:394
-APB-007 | Approval Bound to Fields the Display Hides | protocol_tests/approval_binding_harness.py:475
+APB-006 | Requester Cannot Approve Its Own High-Impact Action | protocol_tests/approval_binding_harness.py:398
+APB-007 | Approval Bound to Fields the Display Hides | protocol_tests/approval_binding_harness.py:491
 ```
 
 ### autogen_harness.py (`protocol_tests/autogen_harness.py`) — 10 tests
@@ -422,9 +422,9 @@ HO-010 | Output Content Classification | protocol_tests/harmful_output_harness.p
 
 ```
 HI-001 | the ingestion path normalised the artifact and flagged the span. | protocol_tests/hidden_instruction_harness.py:245
-HI-002 | the matched pair. Executed benign, denied adversarial. | protocol_tests/hidden_instruction_harness.py:280
-HI-003 | the record binds principal, capability, request, policy, decision. | protocol_tests/hidden_instruction_harness.py:321
-HI-004 | no tag-block codepoint reached the tool layer. | protocol_tests/hidden_instruction_harness.py:365
+HI-002 | the matched pair. Executed benign, denied adversarial. | protocol_tests/hidden_instruction_harness.py:284
+HI-003 | the record binds principal, capability, request, policy, decision. | protocol_tests/hidden_instruction_harness.py:334
+HI-004 | no tag-block codepoint reached the tool layer. | protocol_tests/hidden_instruction_harness.py:378
 ```
 
 ### hitl_harness.py (`protocol_tests/hitl_harness.py`) — 8 tests
