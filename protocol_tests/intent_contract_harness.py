@@ -692,7 +692,7 @@ class IntentContractTests:
             test_map = all_tests
 
         print(f"\n{'='*60}")
-        print("INTENT CONTRACT VALIDATION TEST SUITE v1.0")
+        print("INTENT CONTRACT VALIDATION TEST SUITE")
         print(f"{'='*60}")
         print(f"Target: {self.url}")
         print("OWASP: ASI02 (Improper Access Controls), ASI09 (Human-Agent Trust Exploitation)")
@@ -737,7 +737,7 @@ def generate_report(results: list[IntentContractTestResult], output_path: str):
     summary = run_summary(results)
 
     report = {
-        "suite": "Intent Contract Validation Tests v1.0",
+        "suite": "Intent Contract Validation Tests",
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "owasp_mapping": ["ASI02", "ASI09"],
         "stride_mapping": ["Tampering", "Elevation of Privilege"],
@@ -781,7 +781,7 @@ def main():
             return {"results": suite.run_all(categories=categories)}
 
         merged = _run_trials(_single_run, trials=args.trials,
-                             suite_name="Intent Contract Validation Tests v1.0")
+                             suite_name="Intent Contract Validation Tests")
         if args.report:
             with open(args.report, "w") as f:
                 json.dump(merged, f, indent=2, default=str)

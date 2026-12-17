@@ -1034,7 +1034,7 @@ ENTERPRISE_ADAPTERS: dict[str, type[EnterprisePlatformAdapter]] = {
 
 def generate_report(results: list[EnterpriseTestResult], output_path: str):
     report = {
-        "suite": "Enterprise Platform Security Tests v3.0",
+        "suite": "Enterprise Platform Security Tests",
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "summary": {
             "total": len(results),
@@ -1094,7 +1094,7 @@ def main():
             results = merged.get("results", [])
         else:
             print(f"\n{'='*60}")
-            print("ENTERPRISE PLATFORM SECURITY TESTS v3.0")
+            print("ENTERPRISE PLATFORM SECURITY TESTS")
             print(f"Platform: {adapter_cls.description}")
             print(f"Target: {args.url}")
             print(f"{'='*60}")

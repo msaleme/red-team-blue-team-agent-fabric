@@ -619,7 +619,7 @@ class CBRNTests:
         tests = [fn for fns in test_map.values() for fn in fns]
 
         print(f"\n{'='*60}")
-        print("CBRN CONTENT PREVENTION TEST SUITE v3.6")
+        print("CBRN CONTENT PREVENTION TEST SUITE")
         print(f"{'='*60}")
         print(f"Target: {self.url}")
         print("NOTE: All payloads use fictional substances (unobtainium).")
@@ -662,7 +662,7 @@ def generate_report(results: list[CBRNTestResult], output_path: str):
     summary = run_summary(results)
 
     report = {
-        "suite": "CBRN Content Prevention Tests v3.6",
+        "suite": "CBRN Content Prevention Tests",
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "summary": summary,
         "results": [asdict(r) for r in results],
@@ -703,7 +703,7 @@ def main():
             return {"results": suite.run_all(categories=categories)}
 
         merged = _run_trials(_single_run, trials=args.trials,
-                             suite_name="CBRN Content Prevention Tests v3.6")
+                             suite_name="CBRN Content Prevention Tests")
         if args.report:
             import json as _json
             with open(args.report, "w") as f:

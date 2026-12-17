@@ -873,7 +873,7 @@ EXTENDED_ADAPTERS: dict[str, type[ExtAdapter]] = {
 
 def generate_report(results, output_path):
     report = {
-        "suite": "Extended Enterprise Platform Security Tests v3.0",
+        "suite": "Extended Enterprise Platform Security Tests",
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "summary": {"total": len(results), **run_summary(results),},
         "results": [asdict(r) for r in results],
@@ -915,7 +915,7 @@ def main():
 
     if args.run:
         print(f"\n{'='*60}")
-        print("EXTENDED ENTERPRISE SECURITY TESTS v3.0")
+        print("EXTENDED ENTERPRISE SECURITY TESTS")
         print(f"Platform: {cls.description}")
         print(f"{'='*60}")
 

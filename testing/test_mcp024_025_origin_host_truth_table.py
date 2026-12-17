@@ -199,6 +199,10 @@ def test_failures_name_the_exposure():
     got = _both(_permissive)
     for test_id in TESTS:
         assert "DNS REBINDING EXPOSURE" in got[test_id][1]
+        # A missing check, not an exploit: reachability from a browser also
+        # depends on the bind address and authentication, untested here.
+        assert "not that a page reached the server" in got[test_id][1]
+        assert "call its tools" not in got[test_id][1]
 
 
 def test_a_non_403_origin_refusal_passes_with_the_spec_deviation_noted():

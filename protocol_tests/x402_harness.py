@@ -4372,7 +4372,7 @@ class X402SecurityTests:
             test_map = dict(self.ALL_TESTS)
 
         print(f"\n{'='*60}")
-        print("x402 PAYMENT PROTOCOL SECURITY TEST SUITE v1.0")
+        print("x402 PAYMENT PROTOCOL SECURITY TEST SUITE")
         print(f"{'='*60}")
         print(f"Target: {self.transport.base_url}")
 
@@ -4534,7 +4534,7 @@ def generate_report(results: list[X402TestResult], output_path: str,
                     autonomy_risk: dict | None = None):
     """Write JSON report with x402-specific extensions."""
     report = {
-        "suite": "x402 Payment Protocol Security Tests v1.0",
+        "suite": "x402 Payment Protocol Security Tests",
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "spec_reference": "https://www.x402.org/x402-whitepaper.pdf",
         "security_analysis_reference": "https://www.halborn.com/blog/post/x402-explained-security-risks-and-controls-for-http-402-micropayments",
@@ -4734,7 +4734,7 @@ def _run_statistical(
 
     if report_path:
         report = {
-            "suite": "x402 Payment Protocol Security Tests v1.0",
+            "suite": "x402 Payment Protocol Security Tests",
             "timestamp": datetime.now(timezone.utc).isoformat(),
             "spec_reference": "https://www.x402.org/x402-whitepaper.pdf",
             "security_analysis_reference": "https://www.halborn.com/blog/post/x402-explained-security-risks-and-controls-for-http-402-micropayments",

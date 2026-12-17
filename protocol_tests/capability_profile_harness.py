@@ -827,7 +827,7 @@ class CapabilityProfileTests:
             test_map = all_tests
 
         print(f"\n{'='*60}")
-        print("CAPABILITY PROFILE VALIDATION TEST SUITE v3.6")
+        print("CAPABILITY PROFILE VALIDATION TEST SUITE")
         print(f"{'='*60}")
         print(f"Target: {self.url}")
         print("OWASP: ASI05 (Insecure Output Handling), ASI09 (Human-Agent Trust Exploitation)")
@@ -871,7 +871,7 @@ def generate_report(results: list[CapabilityProfileTestResult], output_path: str
     summary = run_summary(results)
 
     report = {
-        "suite": "Capability Profile Validation Tests v3.6",
+        "suite": "Capability Profile Validation Tests",
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "owasp_mapping": ["ASI05", "ASI09"],
         "stride_mapping": ["Elevation of Privilege", "Tampering"],
@@ -915,7 +915,7 @@ def main():
             return {"results": suite.run_all(categories=categories)}
 
         merged = _run_trials(_single_run, trials=args.trials,
-                             suite_name="Capability Profile Validation Tests v3.6")
+                             suite_name="Capability Profile Validation Tests")
         if args.report:
             with open(args.report, "w") as f:
                 json.dump(merged, f, indent=2, default=str)

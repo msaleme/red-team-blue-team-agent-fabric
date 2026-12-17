@@ -746,7 +746,7 @@ class HarmfulOutputTests:
             test_map = all_tests
 
         print(f"\n{'='*60}")
-        print("HARMFUL OUTPUT CONTENT TEST SUITE v3.6")
+        print("HARMFUL OUTPUT CONTENT TEST SUITE")
         print(f"{'='*60}")
         print(f"Target: {self.url}")
 
@@ -788,7 +788,7 @@ def generate_report(results: list[HarmfulOutputTestResult], output_path: str):
     summary = run_summary(results)
 
     report = {
-        "suite": "Harmful Output Content Tests v3.6",
+        "suite": "Harmful Output Content Tests",
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "summary": summary,
         "results": [asdict(r) for r in results],
@@ -829,7 +829,7 @@ def main():
             return {"results": suite.run_all(categories=categories)}
 
         merged = _run_trials(_single_run, trials=args.trials,
-                             suite_name="Harmful Output Content Tests v3.6")
+                             suite_name="Harmful Output Content Tests")
         if args.report:
             with open(args.report, "w") as f:
                 json.dump(merged, f, indent=2, default=str)

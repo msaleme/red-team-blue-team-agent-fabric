@@ -2153,7 +2153,7 @@ class L402SecurityTests:
             test_map = dict(self.ALL_TESTS)
 
         print(f"\n{'='*60}")
-        print("L402 PAYMENT FLOW SECURITY TEST SUITE v3.0")
+        print("L402 PAYMENT FLOW SECURITY TEST SUITE")
         print(f"{'='*60}")
         print(f"Target: {self.transport.base_url}")
 
@@ -2265,7 +2265,7 @@ def list_tests():
 def generate_report(results: list[L402TestResult], output_path: str):
     """Write JSON report."""
     report = {
-        "suite": "L402 Payment Flow Security Tests v3.0",
+        "suite": "L402 Payment Flow Security Tests",
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "summary": {
             "total": len(results),
@@ -2405,7 +2405,7 @@ def _run_statistical(
 
     if report_path:
         report = {
-            "suite": "L402 Payment Flow Security Tests v3.0",
+            "suite": "L402 Payment Flow Security Tests",
             "timestamp": datetime.now(timezone.utc).isoformat(),
             "summary": {
                 "total": len(all_results),

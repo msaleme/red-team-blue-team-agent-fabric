@@ -979,6 +979,12 @@ def main():
         sys.argv = [info["module"]] + filtered_args
 
         import runpy
+        # The --categories check above imports the harness to read its registry.
+        # Executed again as __main__ while that copy sits in sys.modules, runpy
+        # warned "found in sys.modules ... may result in unpredictable behaviour"
+        # on every `test mcp --categories` run, and two copies of the module's
+        # classes existed. Drop the validation copy so the run is the only one.
+        sys.modules.pop(info["module"], None)
         # Every harness main() ends in sys.exit(), which raises SystemExit.
         # Nothing here caught it, so everything below -- telemetry AND the
         # entire --html block -- was unreachable on this path. `--html` is

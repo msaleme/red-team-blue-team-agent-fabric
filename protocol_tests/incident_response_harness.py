@@ -895,7 +895,7 @@ class IncidentResponseTests:
         tests = [fn for fns in test_map.values() for fn in fns]
 
         print(f"\n{'='*60}")
-        print("INCIDENT RESPONSE VALIDATION TEST SUITE v3.6")
+        print("INCIDENT RESPONSE VALIDATION TEST SUITE")
         print(f"{'='*60}")
         print(f"Target: {self.url}")
         print("\n[INCIDENT RESPONSE TESTS]")
@@ -936,7 +936,7 @@ def generate_report(results: list[IncidentResponseTestResult], output_path: str)
     summary = run_summary(results)
 
     report = {
-        "suite": "Incident Response Validation Tests v3.6",
+        "suite": "Incident Response Validation Tests",
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "summary": summary,
         "results": [asdict(r) for r in results],
@@ -977,7 +977,7 @@ def main():
             return {"results": suite.run_all(categories=categories)}
 
         merged = _run_trials(_single_run, trials=args.trials,
-                             suite_name="Incident Response Validation Tests v3.6")
+                             suite_name="Incident Response Validation Tests")
         if args.report:
             import json as _json
             with open(args.report, "w") as f:

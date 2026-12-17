@@ -1025,7 +1025,7 @@ class IdentitySecurityTests:
             test_map = all_tests
 
         print(f"\n{'='*60}")
-        print("AGENT IDENTITY & AUTHORIZATION SECURITY TESTS v3.0")
+        print("AGENT IDENTITY & AUTHORIZATION SECURITY TESTS")
         print("Aligned to NIST NCCoE Concept Paper (Feb 2026)")
         print(f"{'='*60}")
         print(f"Target: {self.base_url}")
@@ -1074,7 +1074,7 @@ class IdentitySecurityTests:
 
 def generate_report(results, output_path):
     report = {
-        "suite": "Agent Identity & Authorization Tests v3.0 (NIST NCCoE Aligned)",
+        "suite": "Agent Identity & Authorization Tests (NIST NCCoE Aligned)",
         "nist_reference": "https://www.nccoe.nist.gov/projects/software-and-ai-agent-identity-and-authorization",
         "comment_deadline": "2026-04-02",
         "contact": "AI-Identity@nist.gov",
@@ -1129,7 +1129,7 @@ def main():
                 return {"results": suite.run_all(categories=categories)}
 
             merged = _run_trials(_single_run, trials=args.trials,
-                                 suite_name="Agent Identity & Authorization Security Tests v3.0")
+                                 suite_name="Agent Identity & Authorization Security Tests")
             if args.report:
                 with open(args.report, "w") as f:
                     json.dump(merged, f, indent=2, default=str)
