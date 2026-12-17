@@ -87,7 +87,7 @@ agent-security-harness/
 └── docs/                    # Documentation (this directory)
 ```
 
-**Total: 679 security tests across 50 test-bearing modules** (verified 2026-12-15 via `scripts/count_tests.py`)
+**Total: 680 security tests across 50 test-bearing modules** (verified 2026-12-17 via `scripts/count_tests.py`)
 
 ---
 

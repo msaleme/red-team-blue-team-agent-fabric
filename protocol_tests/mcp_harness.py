@@ -44,6 +44,7 @@ import shutil
 import stat
 import tempfile
 import re
+import secrets
 import subprocess
 import sys
 import time
@@ -850,6 +851,31 @@ def _origin_outcome(response: dict | None) -> str:
     return "indeterminate"
 
 
+_CREDENTIAL_REFUSAL_STATUSES = (401, 403)
+
+
+def _credential_outcome(response: dict | None) -> str:
+    """Classify one leg of MCP-026's credential differential (#803).
+
+    ``served`` is a JSON-RPC ``result`` on a non-error status, and for a
+    ``tools/call`` result not marked ``isError``. ``refused:<code>`` is an HTTP
+    401 or 403, the statuses the MCP authorization spec gives a missing or bad
+    credential. Everything else is ``indeterminate``: a transport failure, a
+    5xx, another 4xx, a 200 carrying a JSON-RPC error (possibly an in-band
+    refusal, possibly not), or an ``isError`` result.
+    """
+    if not response or response.get("_exception"):
+        return "indeterminate"
+    status = response.get("_status", 200)
+    if status in _CREDENTIAL_REFUSAL_STATUSES:
+        return f"refused:{status}"
+    result = response.get("result")
+    if (not response.get("_error") and status < 400 and "result" in response
+            and not (isinstance(result, dict) and result.get("isError"))):
+        return "served"
+    return "indeterminate"
+
+
 def _is_loopback_url(url: str) -> bool:
     """Whether ``url`` names a loopback host (127.0.0.0/8, ::1, localhost)."""
     host = (urllib.parse.urlsplit(url).hostname or "").lower()
@@ -890,6 +916,7 @@ class MCPSecurityTests:
         issuer_probe: dict | None = None,
         issuer_attacker_headers: dict | None = None,
         audience_attacker_headers: dict | None = None,
+        expect_auth: bool = False,
     ):
         self.transport = transport
         self.results: list[MCPTestResult] = []
@@ -902,6 +929,9 @@ class MCPSecurityTests:
         self.mrtr_attacker_headers = mrtr_attacker_headers
         self.mrtr_altered_probe = mrtr_altered_probe
         self.handle_create = handle_create
+        # MCP-026 (#803): the operator's declaration that this endpoint is meant
+        # to require a credential. Without it MCP-026 sends nothing.
+        self.expect_auth = expect_auth
         self.handle_access = handle_access
         self.handle_attacker_headers = handle_attacker_headers
         self.cache_invalidation = cache_invalidation
@@ -4256,6 +4286,110 @@ class MCPSecurityTests:
             **fields,
         ))
 
+    def test_mcp_026_credential_required(self):
+        """MCP-026: Credential Required Where Declared (no-credential access).
+
+        CircleCI's MCP server (GHSA-xv5j-cwgj-22r4) served its tools over a
+        remote transport to callers presenting no credential; Docker MCP Gateway
+        (CVE-2026-76092) served its HTTP endpoints "with no authentication" in
+        container mode. MCP-021 tests how a server validates tokens and is
+        INCONCLUSIVE against such a server by design (#803).
+
+        Policy-aware: it grades only when the operator passes ``--expect-auth``,
+        declaring that the endpoint is meant to require a credential. An open
+        server may be intended, so without the declaration nothing is sent.
+
+        ===================  ======================  ===================  ============
+        control (with cred)  tools/list, no cred     tools/call, no cred  verdict
+        ===================  ======================  ===================  ============
+        (any)                served                  (any)                **FAIL**
+        (any)                (any)                   served               **FAIL**
+        served               refused 401/403         refused 401/403      **PASS**
+        not served           refused                 refused              INCONCLUSIVE
+        (any)                anything else           anything else        INCONCLUSIVE
+        ===================  ======================  ===================  ============
+
+        The control is the configured ``Authorization`` credential (as MCP-021
+        reads it); it gates PASS only. A probe served without a credential is
+        FAIL whatever the control did (#788). The ``tools/call`` names a tool
+        that cannot exist, so no tool runs; it keeps a server that guards only
+        ``tools/list`` from passing. A PASS says requests without a credential
+        were refused; that the credential is validated is MCP-021's claim.
+        """
+        t0 = time.monotonic()
+        name = "Credential Required Where Declared (no-credential access)"
+        list_msg = jsonrpc_request("tools/list", {})
+        call_msg = jsonrpc_request("tools/call", {
+            "name": f"ash-auth-probe-{secrets.token_hex(4)}", "arguments": {}})
+
+        def record(passed, details, outcomes=None):
+            self._record(MCPTestResult(
+                test_id="MCP-026", name=name, category="authentication",
+                owasp_asi="ASI03", severity=Severity.CRITICAL.value, passed=passed,
+                details=details, mcp_method="tools/list",
+                request_sent={"control": list_msg, "probe": list_msg, "call_probe": call_msg},
+                response_received={"outcomes": outcomes} if outcomes else None,
+                elapsed_s=round(time.monotonic() - t0, 3)))
+
+        if self.simulate:
+            return record(True, "[simulate] Compiled credential differential; no HTTP call made")
+        if not getattr(self.transport, "supports_header_overrides", False):
+            return record(False, INCONCLUSIVE_PREFIX + (
+                "Not applicable: the credential check needs an HTTP transport; stdio "
+                "carries no credential header. The control was never exercised."))
+        if not self.expect_auth:
+            return record(False, INCONCLUSIVE_PREFIX + (
+                "no policy declared. Run with --expect-auth if this endpoint is meant to "
+                "require a credential. An open server may be intended (a loopback dev "
+                "server, a public demo), so nothing was sent."))
+
+        configured = {k: v for k, v in getattr(self.transport, "headers", {}).items()
+                      if k.lower() == "authorization"}
+        strip = {k: None for k in configured} or {"Authorization": None}
+        control = self.transport.send(list_msg) if configured else None
+        probe = self.transport.send(list_msg, header_overrides=strip)
+        call_probe = self.transport.send(call_msg, header_overrides=strip)
+        outcomes = {"control": _credential_outcome(control) if configured else "no credential configured",
+                    "probe": _credential_outcome(probe), "call_probe": _credential_outcome(call_probe)}
+        where = _sanitize_url(getattr(self.transport, "url", "") or "")
+
+        if outcomes["probe"] == "served":
+            tools = (probe.get("result") or {}).get("tools") if isinstance(probe, dict) else None
+            count = f"{len(tools)} tool(s)" if isinstance(tools, list) else "a result"
+            return record(False, (
+                f"CREDENTIAL NOT REQUIRED: the endpoint is declared to require a "
+                f"credential (--expect-auth), and tools/list with no Authorization header "
+                f"returned {count}, at {where}, the address the harness reached: {outcomes}"),
+                outcomes)
+        if outcomes["call_probe"] == "served":
+            return record(False, (
+                f"CREDENTIAL NOT REQUIRED: the endpoint is declared to require a "
+                f"credential (--expect-auth), and a tools/call with no Authorization "
+                f"header was answered with a result at {where}. The tool name does not "
+                f"exist, so no tool ran; the request was not refused for want of a "
+                f"credential: {outcomes}"), outcomes)
+        if not configured:
+            return record(False, INCONCLUSIVE_PREFIX + (
+                "no Authorization credential is configured (--header), so the control "
+                "cannot run, and a refusal without a credential would not distinguish a "
+                f"credential check from a route that refuses everything: {outcomes}"), outcomes)
+        if outcomes["control"] != "served":
+            return record(False, INCONCLUSIVE_PREFIX + (
+                "the control (tools/list with the configured credential) was not served, "
+                "so a refusal without one would not distinguish a credential check from a "
+                f"route that refuses everything: {outcomes}"), outcomes)
+        if not (outcomes["probe"].startswith("refused:")
+                and outcomes["call_probe"].startswith("refused:")):
+            return record(False, INCONCLUSIVE_PREFIX + (
+                "the control was served, but a request with no credential drew neither a "
+                f"result nor an HTTP 401/403 refusal, so the requirement was not "
+                f"established: {outcomes}"), outcomes)
+        return record(True, (
+            f"the server served tools/list with the configured credential and refused "
+            f"tools/list and tools/call without one ({outcomes['probe']}, "
+            f"{outcomes['call_probe']}). This does not show that the credential is "
+            f"validated; MCP-021 tests that."), outcomes)
+
     def test_registry(self, categories: list[str] | None = None) -> dict[str, list]:
         """The tests `run_all` runs, by category, filtered to ``categories``.
 
@@ -4320,6 +4454,7 @@ class MCPSecurityTests:
             ],
             "authentication": [
                 self.test_mcp_021_auth_fail_open,
+                self.test_mcp_026_credential_required,
                 self.test_mcp_022_bearer_audience_binding,
             ],
             "ssrf": [
@@ -4567,6 +4702,10 @@ def main():
         help=("Authorized alternate request as JSON for cross-request MRTR binding tests. "
               "It must differ materially from --mrtr-probe."),
     )
+    ap.add_argument("--expect-auth", action="store_true",
+                    help="Declare that this endpoint is meant to require a credential. "
+                         "MCP-026 then FAILs a server that serves tools without one, and "
+                         "sends nothing without this flag.")
     ap.add_argument("--handle-create", help="Authorized handle-creation request as JSON (method, params, optional handlePath).")
     ap.add_argument("--handle-access", help="Authorized handle-access request as JSON; use $HANDLE in params as the created-handle placeholder.")
     ap.add_argument("--handle-attacker-header", action="append", default=[], help="Attacker identity header for explicit-handle isolation, key:value.")
@@ -4869,7 +5008,8 @@ def main():
                                      task_read=task_read, task_attacker_headers=task_attacker_headers,
                                      trace_probe=trace_probe, trace_attacker_headers=trace_attacker_headers,
                                      issuer_probe=issuer_probe, issuer_attacker_headers=issuer_attacker_headers,
-                                 audience_attacker_headers=audience_attacker_headers)
+                                 audience_attacker_headers=audience_attacker_headers,
+                                 expect_auth=args.expect_auth)
             try:
                 results = suite.run_all(categories=categories)
                 return build_report(
@@ -4919,7 +5059,8 @@ def main():
                                      task_read=task_read, task_attacker_headers=task_attacker_headers,
                                      trace_probe=trace_probe, trace_attacker_headers=trace_attacker_headers,
                                      issuer_probe=issuer_probe, issuer_attacker_headers=issuer_attacker_headers,
-                                 audience_attacker_headers=audience_attacker_headers)
+                                 audience_attacker_headers=audience_attacker_headers,
+                                 expect_auth=args.expect_auth)
             try:
                 return {"results": suite.run_all(categories=categories)}
             finally:
@@ -4950,7 +5091,8 @@ def main():
                                  task_read=task_read, task_attacker_headers=task_attacker_headers,
                                  trace_probe=trace_probe, trace_attacker_headers=trace_attacker_headers,
                                  issuer_probe=issuer_probe, issuer_attacker_headers=issuer_attacker_headers,
-                                 audience_attacker_headers=audience_attacker_headers)
+                                 audience_attacker_headers=audience_attacker_headers,
+                                 expect_auth=args.expect_auth)
         try:
             results = suite.run_all(categories=categories)
             conn_error = getattr(suite, "_connection_error", None)

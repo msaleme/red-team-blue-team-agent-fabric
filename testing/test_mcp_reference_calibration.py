@@ -66,7 +66,11 @@ from mcp_reference_calibration import REFERENCE_SERVER, calibrate, server_comman
 #: and loopback Host validation, DNS rebinding, #792). Over stdio there is no Origin
 #: or Host to send, and both say "Not applicable ... the control was never
 #: exercised". Same reasoning as MCP-021 and MCP-022 above; no existing row moved.
-EXPECTED = {"PASS": 16, "FAIL": 2, "INCONCLUSIVE": 19}
+#:
+#: 2026-12-17: INCONCLUSIVE 19 -> 20 on the addition of MCP-026 (credential required
+#: where declared, #803). Over stdio there is no credential header to remove, and it
+#: says "Not applicable ... the control was never exercised"; no existing row moved.
+EXPECTED = {"PASS": 16, "FAIL": 2, "INCONCLUSIVE": 20}
 
 #: The two FAILs are findings about this reference server in this configuration.
 #: MCP-008: it ignores malformed messages without reporting a parse error.
