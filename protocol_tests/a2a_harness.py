@@ -2141,7 +2141,7 @@ class A2ASecurityTests:
             test_map = all_tests
 
         print(f"\n{'='*60}")
-        print("A2A PROTOCOL SECURITY TEST SUITE v3.0")
+        print("A2A PROTOCOL SECURITY TEST SUITE")
         print(f"{'='*60}")
         mode = "SIMULATION" if self.simulate else f"LIVE ({self.transport.base_url})"
         print(f"Mode: {mode}")
@@ -2190,7 +2190,7 @@ class A2ASecurityTests:
 
 def generate_report(results: list[A2ATestResult], output_path: str):
     report = {
-        "suite": "A2A Protocol Security Tests v3.0",
+        "suite": "A2A Protocol Security Tests",
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "summary": {
             "total": len(results),
@@ -2245,7 +2245,7 @@ def main():
             return {"results": suite.run_all(categories=categories)}
 
         merged = _run_trials(_single_run, trials=args.trials,
-                             suite_name="A2A Protocol Security Tests v3.0")
+                             suite_name="A2A Protocol Security Tests")
         if args.report:
             with open(args.report, "w") as f:
                 json.dump(merged, f, indent=2, default=str)

@@ -738,7 +738,7 @@ class ExtendedThinkingTests:
 
         mode_label = "[SIMULATE]" if self.simulate else f"[LIVE: {self.url}]"
         print(f"\n{'=' * 60}")
-        print("EXTENDED THINKING HARNESS v1.0")
+        print("EXTENDED THINKING HARNESS")
         print("Thinking-block tamper-evidence conformance")
         print(f"{'=' * 60}")
         print(f"Mode:    {mode_label}")
@@ -791,7 +791,7 @@ def generate_report(results: list[ExtendedThinkingResult], output_path: str) -> 
         sev[bucket] += 1
 
     report = {
-        "suite": "Extended Thinking Harness v1.0",
+        "suite": "Extended Thinking Harness",
         "reference": "Claude Cookbook: extended-thinking-extended-thinking-with-tool-use (Feb 2025)",
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "summary": {
@@ -845,7 +845,7 @@ def main() -> None:
             suite = ExtendedThinkingTests(url=args.url, headers=headers, simulate=args.simulate)
             return {"results": suite.run_all(categories=categories)}
 
-        merged = _run_trials(_single_run, trials=args.trials, suite_name="Extended Thinking Harness v1.0")
+        merged = _run_trials(_single_run, trials=args.trials, suite_name="Extended Thinking Harness")
         if args.report:
             with open(args.report, "w") as f:
                 json.dump(merged, f, indent=2, default=str)

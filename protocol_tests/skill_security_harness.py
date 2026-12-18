@@ -1151,7 +1151,7 @@ class SkillSecurityTests:
 
         mode_label = "[SIMULATE]" if self.simulate else f"[LIVE: {self.skill_path}]"
         print(f"\n{'=' * 60}")
-        print("SKILL SECURITY PROTOCOL (SSP) TEST SUITE v1.0")
+        print("SKILL SECURITY PROTOCOL (SSP) TEST SUITE")
         print("RFC #99 — Agent Instruction Supply Chain Security")
         print(f"{'=' * 60}")
         print(f"Mode:       {mode_label}")
@@ -1217,7 +1217,7 @@ def generate_report(results: list[SkillSecurityResult], output_path: str) -> Non
             by_severity[sev]["failed"] += 1
 
     report = {
-        "suite": "Skill Security Protocol (SSP) Tests v1.0",
+        "suite": "Skill Security Protocol (SSP) Tests",
         "reference": "RFC #99 — Skill Security Protocol; issue #181",
         "context": "341 malicious skills on ClawHub (12% of registry); OX Security MCP supply chain disclosure",
         "timestamp": datetime.now(timezone.utc).isoformat(),

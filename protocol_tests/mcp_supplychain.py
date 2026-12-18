@@ -560,7 +560,7 @@ class MCPSupplyChainTests:
 
 def build_report(results: list[MCPTestResult], error: str | None = None) -> dict:
     report = {
-        "suite": "MCP Supply-Chain Pre-Flight Tests v1.0",
+        "suite": "MCP Supply-Chain Pre-Flight Tests",
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "summary": {
             "total": len(results),

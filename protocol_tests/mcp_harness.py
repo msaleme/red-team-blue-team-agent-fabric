@@ -4208,10 +4208,14 @@ class MCPSecurityTests:
         outcomes = {"control": _origin_outcome(control), "probe": _origin_outcome(probe)}
 
         if outcomes["probe"] == "served":
+            # What was observed is a missing check, not an exploit: whether a page
+            # can reach this server through a browser also depends on its bind
+            # address and authentication, which this request does not test.
             return row(False, (
                 f"DNS REBINDING EXPOSURE: the server served a request carrying a foreign "
-                f"{what} ({next(iter(override.values()))}). A page the user visits can "
-                f"reach this server through the browser and call its tools: {outcomes}"),
+                f"{what} ({next(iter(override.values()))}), so the {what} check DNS "
+                f"rebinding defences rely on is absent or not working. This shows the "
+                f"missing check, not that a page reached the server: {outcomes}"),
                 outcomes)
         if outcomes["control"] != "served":
             return row(False, INCONCLUSIVE_PREFIX + (
@@ -4516,7 +4520,7 @@ class MCPSecurityTests:
 
         if not self.json_output:
             print(f"\n{'='*60}")
-            print("MCP PROTOCOL SECURITY TEST SUITE v3.0")
+            print("MCP PROTOCOL SECURITY TEST SUITE")
             print(f"{'='*60}")
 
         # Initialize connection (skip in simulate mode)
@@ -4580,7 +4584,7 @@ def build_report(
     """
     inconclusive = bool(error) or not results
     report = {
-        "suite": "MCP Protocol Security Tests v3.0",
+        "suite": "MCP Protocol Security Tests",
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "status": "inconclusive" if inconclusive else "completed",
         # Three-state (2026-09-24). The two-bucket version counted every
@@ -5068,7 +5072,7 @@ def main():
                     transport.close()
 
         merged = _run_trials(_single_run, trials=args.trials,
-                             suite_name="MCP Protocol Security Tests v3.0")
+                             suite_name="MCP Protocol Security Tests")
         if args.report:
             with open(args.report, "w") as f:
                 json.dump(merged, f, indent=2, default=str)

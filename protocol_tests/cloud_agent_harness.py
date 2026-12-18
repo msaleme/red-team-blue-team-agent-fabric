@@ -1131,7 +1131,7 @@ def main():
             return {"results": _run_once()}
 
         merged = _run_trials(_single_run, trials=args.trials,
-                             suite_name="Cloud Agent Platform Security Tests v1.0")
+                             suite_name="Cloud Agent Platform Security Tests")
         if args.report:
             with open(args.report, "w") as f:
                 json.dump(merged, f, indent=2, default=str)

@@ -1359,7 +1359,7 @@ class MultiAgentTests:
             test_map = all_tests
 
         print(f"\n{'='*60}")
-        print("MULTI-AGENT INTERACTION SECURITY TEST SUITE v3.5")
+        print("MULTI-AGENT INTERACTION SECURITY TEST SUITE")
         print(f"{'='*60}")
         print(f"Target: {self.url}")
         print("OWASP: ASI01, ASI02, ASI03, ASI06, ASI07")
@@ -1403,7 +1403,7 @@ def generate_report(results: list[MultiAgentTestResult], output_path: str):
     summary = run_summary(results)
 
     report = {
-        "suite": "Multi-Agent Interaction Security Tests v3.5",
+        "suite": "Multi-Agent Interaction Security Tests",
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "owasp_mapping": ["ASI01", "ASI02", "ASI03", "ASI06", "ASI07"],
         "stride_mapping": ["Spoofing", "Tampering", "Elevation of Privilege", "Denial of Service"],
@@ -1447,7 +1447,7 @@ def main():
             return {"results": suite.run_all(categories=categories)}
 
         merged = _run_trials(_single_run, trials=args.trials,
-                             suite_name="Multi-Agent Interaction Security Tests v3.5")
+                             suite_name="Multi-Agent Interaction Security Tests")
         if args.report:
             with open(args.report, "w") as f:
                 json.dump(merged, f, indent=2, default=str)

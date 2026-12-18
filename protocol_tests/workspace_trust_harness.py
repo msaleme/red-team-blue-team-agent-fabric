@@ -425,7 +425,7 @@ def main(argv: list[str] | None = None) -> int:
         results = suite.run_all()
         if args.report:
             report = {
-                "suite": "Workspace-Trust / Repository-Ingestion Pre-Flight Tests v1.0",
+                "suite": "Workspace-Trust / Repository-Ingestion Pre-Flight Tests",
                 "provenance": run_provenance(),
                 "summary": {
                     "total": len(results),

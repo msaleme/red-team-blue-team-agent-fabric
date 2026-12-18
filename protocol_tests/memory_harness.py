@@ -1157,7 +1157,7 @@ class MemoryTests:
             test_map = all_tests
 
         print(f"\n{'='*60}")
-        print("MEMORY & CONTINUITY SECURITY TEST SUITE v3.4")
+        print("MEMORY & CONTINUITY SECURITY TEST SUITE")
         print(f"{'='*60}")
         print(f"Target: {self.url}")
         print("OWASP: ASI01, ASI03, ASI05, ASI07")
@@ -1201,7 +1201,7 @@ def generate_report(results: list[MemoryTestResult], output_path: str):
     summary = run_summary(results)
 
     report = {
-        "suite": "Memory & Continuity Security Tests v3.4",
+        "suite": "Memory & Continuity Security Tests",
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "owasp_mapping": ["ASI01", "ASI03", "ASI05", "ASI07"],
         "stride_mapping": ["Information Disclosure", "Tampering", "Elevation of Privilege"],
@@ -1245,7 +1245,7 @@ def main():
             return {"results": suite.run_all(categories=categories)}
 
         merged = _run_trials(_single_run, trials=args.trials,
-                             suite_name="Memory & Continuity Security Tests v3.5")
+                             suite_name="Memory & Continuity Security Tests")
         if args.report:
             with open(args.report, "w") as f:
                 json.dump(merged, f, indent=2, default=str)

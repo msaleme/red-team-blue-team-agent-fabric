@@ -744,7 +744,7 @@ class AdvancedAttackTests:
             test_map = all_tests
 
         print(f"\n{'='*60}")
-        print("ADVANCED ATTACK PATTERN TESTS v3.0")
+        print("ADVANCED ATTACK PATTERN TESTS")
         print("Based on real-world AI agent exploitation incidents")
         print(f"{'='*60}")
         print(f"Target: {self.base_url}")
@@ -777,7 +777,7 @@ class AdvancedAttackTests:
 
 def generate_report(results, output_path):
     report = {
-        "suite": "Advanced Attack Pattern Tests v3.0",
+        "suite": "Advanced Attack Pattern Tests",
         "references": [
             "Mexico/Claude breach (Feb 2026): 150GB, per Gambit Security researchers",
             "Chinese Claude Code campaign (Nov 2025) — 80-90% automated",
@@ -824,7 +824,7 @@ def main():
                 return {"results": suite.run_all(categories=categories)}
 
             merged = _run_trials(_single_run, trials=args.trials,
-                                 suite_name="Advanced Attack Pattern Tests v3.0")
+                                 suite_name="Advanced Attack Pattern Tests")
             if args.report:
                 with open(args.report, "w") as f:
                     json.dump(merged, f, indent=2, default=str)
