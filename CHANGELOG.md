@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.35.0] - 2026-12-18
+
+Two new tests and a verdict-order correction. APB-007 tests that an approval is bound to the
+fields its display hides (#774). MCP-026 FAILs an MCP server that serves its tools with no
+credential where the operator declares, with `--expect-auth`, that one is required (#803).
+APB-003, APB-006, HI-002 and the community pattern runner graded an observed violation
+INCONCLUSIVE when a later step could not be observed; the sighting is now graded first (#802).
+Re-run those if a past INCONCLUSIVE followed a served attack. Suite banners and report `"suite"`
+names no longer carry their own version strings: a consumer matching the old names needs the
+new ones. The signature-failure profile is read against NIST CSWP 39-upd1 (crypto agility), and
+the case no test covers is filed as #806. 678 -> 680 tests; test-bearing modules unchanged at 50.
+
 ### Added
 
 - **MCP-026: Credential Required Where Declared (#803).** An MCP server that serves its tools
