@@ -102,7 +102,7 @@ In the delegation reference model a trusted root's authority is held by the boun
 
 NIST CSWP 39-upd1, *Considerations for Achieving Crypto Agility: Strategies and Practices* (December 19, 2025, with updates as of 06-29-2026), is about replacing cryptographic algorithms across an organization. NIST IR 8547, *Transition to Post-Quantum Cryptography Standards* (final, 10/27/26), describes NIST's approach to the post-quantum transition. CSWP 39-upd1 does not mention AI agents.
 
-This section maps sections of CSWP 39-upd1 to harness tests and open gaps. None of the tests named here is a row in the class tables above. It is a reading aid only. It does not rate crypto-agility maturity, it maps no result to the paper's tiers, and it makes no claim about post-quantum readiness.
+This section maps sections of CSWP 39-upd1 to harness tests and open gaps. None of the tests named here is a row in the class tables above. It is a reading aid only. The downgrade and stripped-integrity tests below are related negotiation failures, not evidence of algorithm agility. The section does not rate crypto-agility maturity, it maps no result to the paper's tiers, and it makes no claim about post-quantum readiness.
 
 | CSWP 39-upd1 | What it asks | Where this harness bears on it | Not covered |
 |---|---|---|---|
