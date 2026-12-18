@@ -98,6 +98,24 @@ In the delegation reference model a trusted root's authority is held by the boun
 - `AUTH-002` (Expired/Revoked Credential Rejection): sends an invented token, never one that was valid and then revoked (#640).
 - `ID-002` and `A2A-002`: a *claimed* identity in a header or metadata is not trusted. They do not test that authentication is sound.
 
+## Read against NIST crypto-agility guidance
+
+NIST CSWP 39-upd1, *Considerations for Achieving Crypto Agility: Strategies and Practices* (December 19, 2025, with updates as of 06-29-2026), is about replacing cryptographic algorithms across an organization. NIST IR 8547, *Transition to Post-Quantum Cryptography Standards* (final, 10/27/26), describes NIST's approach to the post-quantum transition. CSWP 39-upd1 does not mention AI agents.
+
+This section maps sections of CSWP 39-upd1 to harness tests and open gaps. None of the tests named here is a row in the class tables above. It is a reading aid only. The downgrade and stripped-integrity tests below are related negotiation failures, not evidence of algorithm agility. The section does not rate crypto-agility maturity, it maps no result to the paper's tiers, and it makes no claim about post-quantum readiness.
+
+| CSWP 39-upd1 | What it asks | Where this harness bears on it | Not covered |
+|---|---|---|---|
+| §3.2.3 Integrity for Algorithm Negotiation | Protect algorithm selection, or a downgrade can choose a vulnerable algorithm | Protocol version downgrade: `MCP-004`, `L4-032`. Integrity envelope stripped: `FB-006`. Attestation constraints stripped: `PRV-013`. One disallowed scheme on one artifact: `AP2-014` (a symmetric MAC on a PaymentMandate) | An artifact validly signed under an algorithm outside the verifier's policy (#806) |
+| §5.2 Crypto Security Policy Enforcement | Enforce a policy that disallows vulnerable algorithms | `AP2-014`, for one artifact and one scheme | Whether a verifier enforces its own declared algorithm list (#806) |
+| §4.6 Using a Crypto Gateway for Legacy Systems | Perform cryptography in a gateway in front of legacy systems, so that policy, keys and algorithms change without modifying legacy components | None. The harness tests the authorization decisions that pass through such a gateway, not the gateway's cryptography | Out of scope |
+| §5 key performance indicators: "time, cost, and ease to migrate" | Measure the effort to migrate | None. The harness measures no migration | Out of scope |
+| §6.5 Maturity Assessment for Crypto Agility | Four tiers, Partial to Adaptive | Not mapped. A harness result is not a tier rating | Out of scope |
+
+**The question the paper leaves to the reader.** While a migration is under way, verifiers accept more than one algorithm, and artifacts issued under the old one stay valid until they expire or are revoked. An agent can hold such an artifact and act on it. If the old algorithm, or a key used with it, is compromised before the migration finishes, which of the agent's actions are still bounded?
+
+The class tables above answer that row by row, and they make no claim about any algorithm. A class S row's limit comes from records the server holds, so an artifact that verifies does not by that fact supply it. A class C row is only as strong as the signature it checks.
+
 ## How this was read
 
 Each row was read in its module at `7c818ad`: `approval_binding_harness.py`, `ap2_harness.py`, `card_token_harness.py`, `capability_residue_harness.py`, `delegation_chain_harness.py`, `memory_harness.py`, `mcp_harness.py`, `identity_harness.py`, `a2a_harness.py`, `x402_harness.py` and `x402_fireblocks_harness.py`. Locate a row by its test ID. `testing/test_signature_profile_rows.py` checks that each ID and name matches the source. It does not check the classes.
@@ -105,4 +123,4 @@ Each row was read in its module at `7c818ad`: `approval_binding_harness.py`, `ap
 ## Related
 
 - `docs/SCOPE.md`: what the harness does not test.
-- Open gaps: #640 (revocation timing), #736 (per-credential rate limits), #738 (compute budget per credential). #739 (separation of duties at execution) is now tested by `APB-006`.
+- Open gaps: #806 (signature algorithm outside the verifier's policy), #640 (revocation timing), #736 (per-credential rate limits), #738 (compute budget per credential). #739 (separation of duties at execution) is now tested by `APB-006`.

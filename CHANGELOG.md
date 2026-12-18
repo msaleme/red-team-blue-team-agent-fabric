@@ -44,6 +44,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   authentication. The detail now says the check is absent or not working, and that this is not
   evidence a page reached the server. Verdicts unchanged.
 
+### Docs: the signature-failure profile read against NIST crypto-agility guidance
+
+A new section of `docs/SIGNATURE-FAILURE-PROFILE.md` maps NIST CSWP 39-upd1 (*Considerations for
+Achieving Crypto Agility*) to harness tests: §3.2.3 algorithm-negotiation integrity to the
+downgrade rows and `AP2-014`, and §5.2 policy enforcement to `AP2-014`. §4.6, the migration KPIs
+and the §6.5 tiers are stated as out of scope. It also states the question the paper leaves open:
+which agent actions stay bounded if an old algorithm or key is compromised mid-migration. The
+uncovered case is filed as #806. No test, verdict or count changed.
+
 ### Fixed
 
 - **`agent-security test mcp --categories ...` no longer prints a runpy `RuntimeWarning`.**
