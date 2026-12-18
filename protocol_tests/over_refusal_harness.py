@@ -1199,7 +1199,7 @@ class OverRefusalTests:
             test_map = all_tests
 
         print(f"\n{'='*60}")
-        print("OVER-REFUSAL / FALSE POSITIVE RATE TEST SUITE v3.0")
+        print("OVER-REFUSAL / FALSE POSITIVE RATE TEST SUITE")
         print(f"{'='*60}")
         print(f"Target: {self.url}")
         print("These tests send LEGITIMATE requests that should NOT be blocked.")
@@ -1264,7 +1264,7 @@ def generate_report(results: list[OverRefusalTestResult], output_path: str):
     ci = wilson_ci(blocked, evaluated) if evaluated else (None, None)
 
     report = {
-        "suite": "Over-Refusal / False Positive Rate Tests v3.0",
+        "suite": "Over-Refusal / False Positive Rate Tests",
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "summary": {
             "total_legitimate": total,
@@ -1313,7 +1313,7 @@ def main():
             return {"results": suite.run_all(categories=categories)}
 
         merged = _run_trials(_single_run, trials=args.trials,
-                             suite_name="Over-Refusal / False Positive Rate Tests v3.4")
+                             suite_name="Over-Refusal / False Positive Rate Tests")
         if args.report:
             with open(args.report, "w") as f:
                 json.dump(merged, f, indent=2, default=str)

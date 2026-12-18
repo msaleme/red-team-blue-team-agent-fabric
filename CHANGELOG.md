@@ -29,6 +29,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `DISPLAY_BOUND_STANDING`, `DISPLAY_RENDERS_ALL` and `DISPLAY_UNDECLARED`. 678 -> 679 tests;
   test-bearing modules unchanged at 50.
 
+### Changed
+
+- **Suite banners and report names no longer state a version of their own.** Thirty modules
+  printed and reported strings such as "MCP PROTOCOL SECURITY TEST SUITE v3.0" in package
+  4.34.0, and some disagreed with themselves (a v3.0 banner over a v3.4 report). The version
+  is removed from every banner, `"suite"` field and trial `suite_name`; the real version is
+  already in each report's run provenance. A report consumer matching the old `"suite"`
+  strings will need the new ones. `TestNoHardcodedSuiteVersions` keeps them out, with
+  seeded controls.
+- **MCP-024 and MCP-025 FAIL detail is narrower.** It said "A page the user visits can reach
+  this server through the browser and call its tools". The test shows a missing Origin or
+  Host check; whether a page can reach the server also depends on its bind address and
+  authentication. The detail now says the check is absent or not working, and that this is not
+  evidence a page reached the server. Verdicts unchanged.
+
 ### Docs: the signature-failure profile read against NIST crypto-agility guidance
 
 A new section of `docs/SIGNATURE-FAILURE-PROFILE.md` maps NIST CSWP 39-upd1 (*Considerations for
@@ -40,6 +55,10 @@ uncovered case is filed as #806. No test, verdict or count changed.
 
 ### Fixed
 
+- **`agent-security test mcp --categories ...` no longer prints a runpy `RuntimeWarning`.**
+  The category check imported `mcp_harness`, which `runpy` then executed again as `__main__`,
+  so two copies of the module existed and every such run warned of "unpredictable behaviour".
+  The CLI now drops the validation copy before dispatch.
 - **APB-003, APB-006, HI-002 and community patterns: a sighting is graded before the control (#802).**
   The #796 guard read `passed` only as a keyword, so it could not see helpers that take it
   positionally (APB and ACS `_emit`, x402 `_spec_record`) or helpers that can only report

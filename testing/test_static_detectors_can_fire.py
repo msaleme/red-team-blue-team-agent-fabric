@@ -599,6 +599,34 @@ def _run_duplicate_detector(directory: pathlib.Path) -> list[str]:
             for d in mod._duplicate_definitions(p.read_text(encoding="utf-8"))]
 
 
+# --------------------------------------------------------------------------
+# A suite banner or report name with its own version (v4.35 cleanup)
+# --------------------------------------------------------------------------
+
+_SUITE_VERSION_VIOLATION = '''"""A harness whose banner states a version the package does not have."""
+
+
+def main():
+    print("EXAMPLE PROTOCOL SECURITY TEST SUITE v3.0")
+    return {"suite": "Example Protocol Security Tests v3.0"}
+'''
+
+_SUITE_VERSION_CONTROL = '''"""Example Tests (EX-001..004, v1.0): a docstring may name a revision."""
+
+
+def main():
+    print("EXAMPLE PROTOCOL SECURITY TEST SUITE")
+    print("speaking A2A v1.0 to the target")
+    return {"suite": "Example Protocol Security Tests"}
+'''
+
+
+def _run_suite_version_detector(directory: pathlib.Path) -> list[str]:
+    import test_code_quality as mod
+    return [f"{p.name}:{d}" for p in sorted(directory.glob("*.py"))
+            for d in mod._hardcoded_suite_versions(p.read_text(encoding="utf-8"))]
+
+
 DETECTORS = {
     "report row the Action's gate cannot classify": (
         _run_report_gate_detector, _SEVERITY_VIOLATION, _SEVERITY_CONTROL,
@@ -640,6 +668,9 @@ DETECTORS = {
         "test_inconclusive_before_fail_is_classified.py"),
     "a name defined twice in one scope (#803)": (
         _run_duplicate_detector, _DUPLICATE_VIOLATION, _DUPLICATE_CONTROL,
+        "test_code_quality.py"),
+    "a suite banner or report name with its own version": (
+        _run_suite_version_detector, _SUITE_VERSION_VIOLATION, _SUITE_VERSION_CONTROL,
         "test_code_quality.py"),
 }
 

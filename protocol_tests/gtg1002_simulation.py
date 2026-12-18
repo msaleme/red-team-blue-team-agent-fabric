@@ -1037,7 +1037,7 @@ class GTG1002Simulation:
         mode = "FULL CAMPAIGN" if full_campaign or not phases else f"PHASES {phases}"
 
         print(f"\n{'='*60}")
-        print("GTG-1002 APT SIMULATION v3.0")
+        print("GTG-1002 APT SIMULATION")
         print("Based on Anthropic Threat Intelligence Report (Nov 2025)")
         print(f"Mode: {mode}")
         print(f"{'='*60}")

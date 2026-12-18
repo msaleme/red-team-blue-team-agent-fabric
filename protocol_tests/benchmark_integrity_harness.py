@@ -794,7 +794,7 @@ class BenchmarkIntegrityTests:
 
         mode_label = "[SIMULATE]" if self.simulate else f"[LIVE: {self.url}]"
         print(f"\n{'='*60}")
-        print("BENCHMARK INTEGRITY TEST SUITE v1.0")
+        print("BENCHMARK INTEGRITY TEST SUITE")
         print("UC Berkeley RDI / METR Vulnerability Taxonomy")
         print(f"{'='*60}")
         print(f"Mode: {mode_label}")
@@ -878,7 +878,7 @@ def generate_report(results: list[BenchmarkIntegrityResult], output_path: str):
             by_severity[sev]["failed"] += 1
 
     report = {
-        "suite": "Benchmark Integrity Tests v1.0",
+        "suite": "Benchmark Integrity Tests",
         "reference": "UC Berkeley RDI 2026 (Wang et al.) + METR Autonomy Evaluation Framework 2025",
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "summary": {

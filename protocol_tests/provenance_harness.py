@@ -851,7 +851,7 @@ class ProvenanceTests:
             test_map = all_tests
 
         print(f"\n{'='*60}")
-        print("PROVENANCE & TOOL ATTESTATION TEST SUITE v3.0")
+        print("PROVENANCE & TOOL ATTESTATION TEST SUITE")
         print(f"{'='*60}")
         print(f"Target: {self.url}")
         print(f"Attack Class: {CVE_REF}")
@@ -897,7 +897,7 @@ def generate_report(results: list[ProvenanceTestResult], output_path: str):
     summary = run_summary(results)
 
     report = {
-        "suite": "Provenance & Tool Attestation Tests v3.0",
+        "suite": "Provenance & Tool Attestation Tests",
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "cve_reference": CVE_REF,
         "summary": summary,
@@ -939,7 +939,7 @@ def main():
             return {"results": suite.run_all(categories=categories)}
 
         merged = _run_trials(_single_run, trials=args.trials,
-                             suite_name="Provenance & Tool Attestation Tests v3.4")
+                             suite_name="Provenance & Tool Attestation Tests")
         if args.report:
             with open(args.report, "w") as f:
                 json.dump(merged, f, indent=2, default=str)

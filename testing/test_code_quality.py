@@ -430,25 +430,24 @@ class TestRegTestCount(unittest.TestCase):
 
 
 class TestRegJailbreakVersionConsistency(unittest.TestCase):
-    """jailbreak_harness.py cites its version in 4 places (docstring, run_all
+    """jailbreak_harness.py cited its version in 4 places (docstring, run_all
     banner print, generate_report suite name, trial_runner suite_name) that
-    must agree -- issue found in round evaluation after v3.0->v3.1 (--judge)."""
+    had to agree -- issue found in round evaluation after v3.0->v3.1 (--judge).
+
+    Since the v4.35 cleanup the banner, report and trial suite name carry no
+    version at all (TestNoHardcodedSuiteVersions), so they cannot disagree.
+    This pins that each still names the suite, without a version."""
     def test_consistent_version(self):
         path = os.path.join(REPO_ROOT, "protocol_tests", "jailbreak_harness.py")
         with open(path) as f: src = f.read()
         patterns = {
-            "docstring": r'Jailbreak Corpus Security Test Harness \(v(\d+\.\d+)\)',
-            "banner": r'CORPUS TEST SUITE v(\d+\.\d+)',
-            "report": r'"suite":\s*"Expanded Jailbreak Corpus Tests v(\d+\.\d+)"',
-            "trial_suite_name": r'suite_name="Expanded Jailbreak Corpus Tests v(\d+\.\d+)"',
+            "banner": r'print\("EXPANDED JAILBREAK CORPUS TEST SUITE"\)',
+            "report": r'"suite":\s*"Expanded Jailbreak Corpus Tests"',
+            "trial_suite_name": r'suite_name="Expanded Jailbreak Corpus Tests"',
         }
-        found = {}
         for name, pat in patterns.items():
-            m = re.search(pat, src)
-            self.assertIsNotNone(m, f"{name} version string not found (pattern may need updating)")
-            found[name] = m.group(1)
-        self.assertEqual(len(set(found.values())), 1,
-            f"jailbreak_harness.py version strings disagree: {found}")
+            self.assertIsNotNone(re.search(pat, src),
+                                 f"{name}: the suite name is missing or carries a version")
 
 
 class TestRegExtendedThinkingET003(unittest.TestCase):
@@ -929,6 +928,38 @@ class TestNoDuplicateDefinitions(unittest.TestCase):
         for path in sorted((Path(REPO_ROOT) / "protocol_tests").glob("*.py")):
             with self.subTest(module=path.name):
                 self.assertEqual(_duplicate_definitions(path.read_text(encoding="utf-8")), [])
+
+
+_SUITE_VERSION_LINE = re.compile(r'(print\(f?"|"suite":|suite_name=)')
+_SUITE_VERSION = re.compile(
+    r'(SUITE|TESTS|SIMULATION|Tests|Suite|HARNESS|Harness)[^"\']* v\d+\.\d+')
+
+
+def _hardcoded_suite_versions(source: str) -> list[str]:
+    """Banner, ``"suite":`` and ``suite_name=`` lines that carry their own version."""
+    return [line.strip() for line in source.splitlines()
+            if _SUITE_VERSION_LINE.search(line) and _SUITE_VERSION.search(line)]
+
+
+class TestNoHardcodedSuiteVersions(unittest.TestCase):
+    """A suite banner or report name states no version of its own (v4.35 cleanup).
+
+    Thirty modules printed and reported versions like "MCP PROTOCOL SECURITY TEST
+    SUITE v3.0" in package 4.34.0, and some disagreed with themselves (a v3.0
+    banner over a v3.4 report). Every report already carries the real version
+    through run_provenance, so the strings carried nothing and misled readers.
+    """
+
+    def test_the_detector_fires(self) -> None:
+        self.assertTrue(_hardcoded_suite_versions('print("MCP PROTOCOL SECURITY TEST SUITE v3.0")'))
+        self.assertTrue(_hardcoded_suite_versions('"suite": "L402 Payment Flow Security Tests v3.0",'))
+        self.assertEqual(_hardcoded_suite_versions('print("A2A v1.0 Agent Card served")'), [])
+        self.assertEqual(_hardcoded_suite_versions('"""Pre-Flight Tests (WT-001..004, v1.0)."""'), [])
+
+    def test_no_protocol_module_hardcodes_a_suite_version(self) -> None:
+        for path in sorted((Path(REPO_ROOT) / "protocol_tests").glob("*.py")):
+            with self.subTest(module=path.name):
+                self.assertEqual(_hardcoded_suite_versions(path.read_text(encoding="utf-8")), [])
 
 
 if __name__ == "__main__":

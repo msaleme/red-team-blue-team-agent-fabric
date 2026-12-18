@@ -1406,7 +1406,7 @@ ADAPTERS: dict[str, type[FrameworkAdapter]] = {
 
 def generate_report(results: list[AdapterTestResult], output_path: str):
     report = {
-        "suite": "Framework Adapter Security Tests v3.0",
+        "suite": "Framework Adapter Security Tests",
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "summary": {
             "total": len(results),
@@ -1499,7 +1499,7 @@ def main():
             results = merged.get("results", [])
         else:
             print(f"\n{'='*60}")
-            print("FRAMEWORK ADAPTER SECURITY TESTS v3.0")
+            print("FRAMEWORK ADAPTER SECURITY TESTS")
             print(f"Framework: {adapter_cls.description}")
             print(f"Target: {args.url}")
             print(f"{'='*60}")

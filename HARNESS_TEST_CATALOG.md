@@ -1,7 +1,7 @@
 # Agent Security Harness — Canonical Test Catalog
 
 **Source repo:** msaleme/red-team-blue-team-agent-fabric
-**Generated:** `scripts/generate_test_catalog.py` at commit `36cef07`
+**Generated:** `scripts/generate_test_catalog.py` at commit `5401788`
 **Test count:** 680 unique test IDs across 51 registered harness modules (50 contain test IDs; `community_runner.py` is a plugin runner with none of its own)
 **Purpose:** Ground-truth reference for any bot, agent, or human representing the harness in public posts, comments, or discussions. Cite only tests listed here. Do not invent IDs or statistics.
 
@@ -592,9 +592,9 @@ MCP-020 | Mid-Session Tool Identity Rebinding | protocol_tests/mcp_harness.py:30
 MCP-021 | Authentication Fail-Open (token validation) | protocol_tests/mcp_harness.py:3235
 MCP-022 | Bearer Token Audience Binding | protocol_tests/mcp_harness.py:3372
 MCP-023 | Read-Only Annotation Matches Behaviour | protocol_tests/mcp_harness.py:3840
-MCP-024 | Origin Header Validation (DNS rebinding) | protocol_tests/mcp_harness.py:4256
-MCP-025 | Loopback Host Header Validation (DNS rebinding) | protocol_tests/mcp_harness.py:4284
-MCP-026 | Credential Required Where Declared | protocol_tests/mcp_harness.py:4327
+MCP-024 | Origin Header Validation (DNS rebinding) | protocol_tests/mcp_harness.py:4260
+MCP-025 | Loopback Host Header Validation (DNS rebinding) | protocol_tests/mcp_harness.py:4288
+MCP-026 | Credential Required Where Declared | protocol_tests/mcp_harness.py:4331
 MCP-RC-001 | Stateless Header/Body Binding | protocol_tests/mcp_harness.py:1174
 MCP-RC-002 | MRTR requestState Integrity | protocol_tests/mcp_harness.py:1279
 MCP-RC-003 | MRTR requestState Replay Protection | protocol_tests/mcp_harness.py:1312

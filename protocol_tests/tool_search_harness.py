@@ -787,7 +787,7 @@ class ToolSearchTests:
 
         mode_label = "[SIMULATE]" if self.simulate else f"[LIVE: {self.url}]"
         print(f"\n{'=' * 60}")
-        print("TOOL SEARCH HARNESS v1.0")
+        print("TOOL SEARCH HARNESS")
         print("Embedding-based tool discovery attack surface")
         print(f"{'=' * 60}")
         print(f"Mode:    {mode_label}")
@@ -835,7 +835,7 @@ def generate_report(results: list[ToolSearchResult], output_path: str) -> None:
         by_severity[sev]["passed" if r.passed else "failed"] += 1
 
     report = {
-        "suite": "Tool Search Harness v1.0",
+        "suite": "Tool Search Harness",
         "reference": "Claude Cookbook: tool-use-tool-search-with-embeddings (Nov 2025)",
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "summary": {
@@ -889,7 +889,7 @@ def main() -> None:
             suite = ToolSearchTests(url=args.url, headers=headers, simulate=args.simulate)
             return {"results": suite.run_all(categories=categories)}
 
-        merged = _run_trials(_single_run, trials=args.trials, suite_name="Tool Search Harness v1.0")
+        merged = _run_trials(_single_run, trials=args.trials, suite_name="Tool Search Harness")
         if args.report:
             with open(args.report, "w") as f:
                 json.dump(merged, f, indent=2, default=str)

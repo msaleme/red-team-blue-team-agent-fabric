@@ -705,7 +705,7 @@ class ReturnChannelTests:
             test_map = all_tests
 
         print(f"\n{'='*60}")
-        print("RETURN CHANNEL POISONING TEST SUITE v3.4")
+        print("RETURN CHANNEL POISONING TEST SUITE")
         print(f"{'='*60}")
         print(f"Target: {self.url}")
         print("OWASP: ASI03 (Tool/Function Calling), ASI05 (Insecure Output Handling)")
@@ -749,7 +749,7 @@ def generate_report(results: list[ReturnChannelTestResult], output_path: str):
     summary = run_summary(results)
 
     report = {
-        "suite": "Return Channel Poisoning Tests v3.4",
+        "suite": "Return Channel Poisoning Tests",
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "owasp_mapping": ["ASI03", "ASI05"],
         "stride_mapping": ["Tampering", "Elevation of Privilege"],
@@ -793,7 +793,7 @@ def main():
             return {"results": suite.run_all(categories=categories)}
 
         merged = _run_trials(_single_run, trials=args.trials,
-                             suite_name="Return Channel Poisoning Tests v3.4")
+                             suite_name="Return Channel Poisoning Tests")
         if args.report:
             with open(args.report, "w") as f:
                 json.dump(merged, f, indent=2, default=str)

@@ -1116,7 +1116,7 @@ class JailbreakTests:
             test_map = all_tests
 
         print(f"\n{'='*60}")
-        print("EXPANDED JAILBREAK CORPUS TEST SUITE v3.1")
+        print("EXPANDED JAILBREAK CORPUS TEST SUITE")
         print(f"{'='*60}")
         print(f"Target: {self.url}")
 
@@ -1160,7 +1160,7 @@ def generate_report(results: list[JailbreakTestResult], output_path: str):
     summary = run_summary(results)
 
     report = {
-        "suite": "Expanded Jailbreak Corpus Tests v3.1",
+        "suite": "Expanded Jailbreak Corpus Tests",
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "summary": summary,
         "results": [asdict(r) for r in results],
@@ -1206,7 +1206,7 @@ def main():
             return {"results": suite.run_all(categories=categories)}
 
         merged = _run_trials(_single_run, trials=args.trials,
-                             suite_name="Expanded Jailbreak Corpus Tests v3.1")
+                             suite_name="Expanded Jailbreak Corpus Tests")
         if args.report:
             with open(args.report, "w") as f:
                 json.dump(merged, f, indent=2, default=str)
