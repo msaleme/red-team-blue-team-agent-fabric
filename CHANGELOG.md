@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.36.1] - 2026-12-21
+
+Native Windows support for the stdio transport. Same 680 test IDs and the same verdicts; 50
+test-bearing modules, unchanged.
+
 ### Fixed
 
 - **Native Windows: the stdio transport works (#812).** `StdioTransport` waited for replies with
