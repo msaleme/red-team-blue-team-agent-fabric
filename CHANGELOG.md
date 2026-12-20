@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.36.0] - 2026-12-20
+
+The harness's own MCP server can be launched with `uvx`, which is what a listing in the MCP
+Registry needs. Nothing about the tests changes: same 680 test IDs, same verdicts. 50 test-bearing
+modules, unchanged.
+
 ### Added
 
 - **`server.json` and an `mcp-server` command, so the MCP Registry can list the harness.**
