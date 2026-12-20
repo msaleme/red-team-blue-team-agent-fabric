@@ -65,6 +65,8 @@ november-meeting-extracted.txt
 # silently dropping the file they validate; CI failed on FileNotFoundError. The
 # manifest's own "must be present and non-empty" assertion is what caught it.
 !docs/release-claims.json
+# The MCP Registry manifest, read by testing/test_mcp_registry_manifest.py. Same trap.
+!server.json
 # Fifth time (see PR #299, #316, and the two above). The result-semantics
 # declaration is the file scripts/validate_result_semantics.py and
 # tests/test_result_semantics_predeclared.py both read; without this negation

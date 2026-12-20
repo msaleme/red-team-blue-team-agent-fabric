@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`server.json` and an `mcp-server` command, so the MCP Registry can list the harness.**
+  Registry clients launch a PyPI server with `uvx <package>`, which runs the command named
+  after the package. There was none. `agent-security-harness` is now an alias of
+  `agent-security`, and `agent-security mcp-server` starts the bundled MCP server.
+  `testing/test_mcp_registry_manifest.py` keeps the manifest, README marker and package in step.
+  No test count or verdict changes.
+
 ## [4.35.0] - 2026-12-18
 
 Two new tests and a verdict-order correction. APB-007 tests that an approval is bound to the

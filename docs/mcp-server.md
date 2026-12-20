@@ -10,13 +10,14 @@ AI agent (Claude Desktop, Cursor, custom agents) call security tests directly.
 
 ```bash
 pip install 'agent-security-harness[mcp-server]'
-# or just: pip install mcp>=1.0.0
+# or add the SDK to an existing install: pip install 'mcp>=2.0.0,<3'
 ```
 
 ### stdio Mode (IDE Integration)
 
 ```bash
-python -m mcp_server
+agent-security mcp-server
+# or: python -m mcp_server
 ```
 
 The server reads JSON-RPC messages from stdin and writes responses to stdout.

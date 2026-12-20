@@ -681,6 +681,7 @@ def print_usage():
     print("  agent-security test <harness> [options]    Run a test harness")
     print("  agent-security list [harness]              List available tests")
     print("  agent-security version | --version | -V    Show version")
+    print("  agent-security mcp-server [options]        Run the harness as an MCP server")
     print()
     print("Harnesses:")
     for name, info in HARNESSES.items():
@@ -769,6 +770,12 @@ def main():
                 print(f"  {name:25s} {info['description']}")
             print()
             print("Use 'agent-security list <harness>' to see individual tests.")
+        sys.exit(0)
+
+    if args[0] == "mcp-server":
+        # Run this package's own MCP server. server.json launches it this way.
+        from mcp_server.__main__ import main as _mcp_server_main
+        _mcp_server_main(args[1:])
         sys.exit(0)
 
     if args[0] == "config":
