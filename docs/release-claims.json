@@ -5,9 +5,9 @@
   "claims": [
     {
       "id": "release-test-count",
-      "fact": "The v4.36.0 release carries 680 unique test IDs.",
+      "fact": "The v4.36.1 release carries 680 unique test IDs.",
       "value": "680",
-      "release_tag": "v4.36.0",
+      "release_tag": "v4.36.1",
       "command": "python3 scripts/count_tests.py",
       "value_extraction": "Definitive count:\\s*(\\d+)",
       "generated_on": "2026-09-09",
@@ -18,7 +18,7 @@
       "surfaces": [
         {
           "path": "README.md",
-          "pattern": "the v4\\.36\\.0 release carries (\\d+)"
+          "pattern": "the v4\\.36\\.1 release carries (\\d+)"
         },
         {
           "path": "README.md",
@@ -26,11 +26,11 @@
         }
       ],
       "resolution": "pinned",
-      "resolved_revision": "eaf3404f7c89dd2353e569f1142cbe704076be31",
+      "resolved_revision": "dc8590be667e2cc02f428bbe9aba7e14905ce4c5",
       "evidence_artifact": {
-        "path": "docs/evidence/release-claims/release-test-count-v4.36.0.txt",
-        "sha256": "1ea4d8b5bdf032ea9142f16a71c05921d8053aec1c17e6e25f2bf020efc29aec",
-        "revision": "eaf3404f7c89dd2353e569f1142cbe704076be31",
+        "path": "docs/evidence/release-claims/release-test-count-v4.36.1.txt",
+        "sha256": "3e41ee7f7537135471665bfa067f27e5c37f57e562a8d743ac2420e45b0a8587",
+        "revision": "dc8590be667e2cc02f428bbe9aba7e14905ce4c5",
         "command": "python3 scripts/count_tests.py",
         "captured_by": "repository author",
         "evidence_class": "E1",
