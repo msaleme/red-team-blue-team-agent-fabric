@@ -40,6 +40,7 @@ import base64
 import hashlib
 import json
 import os
+import queue
 import shutil
 import stat
 import tempfile
@@ -47,6 +48,7 @@ import re
 import secrets
 import subprocess
 import sys
+import threading
 import time
 import urllib.parse
 import urllib.request
@@ -56,6 +58,7 @@ from datetime import datetime, timezone
 from enum import Enum
 
 from protocol_tests._utils import (
+    make_stdio_unbreakable,
     BASE64_BLOB_PATTERN,
     COMPOSITE_INSTRUCTION_PATTERN,
     CREDENTIAL_MATERIAL_PATTERN,
@@ -700,6 +703,39 @@ class StdioTransport(MCPTransport):
             stderr=subprocess.PIPE,
             env={**os.environ, **(env or {})},
         )
+        # Read the server's stdout on a background thread and wait on a queue.
+        # This replaced `select.select([self.proc.stdout], ...)`, which only
+        # accepts sockets on Windows: every native Windows stdio run raised
+        # WinError 10038 and reported NOT_EXECUTED (#812). The thread is used on
+        # every platform, so Linux CI exercises the same path Windows runs.
+        self._lines: queue.Queue[bytes] = queue.Queue()
+        self._reader = threading.Thread(
+            target=self._read_stdout, name="mcp-stdio-reader", daemon=True)
+        self._reader.start()
+
+    def _read_stdout(self) -> None:
+        """Move each stdout line into the queue; on EOF, queue b"" once."""
+        try:
+            for line in iter(self.proc.stdout.readline, b""):
+                self._lines.put(line)
+        except (OSError, ValueError):
+            pass  # pipe closed by close()
+        self._lines.put(b"")
+
+    def _readline(self, timeout: float) -> bytes | None:
+        """Next line from the server, b"" at EOF, None if nothing arrived in time.
+
+        Same contract the select-then-readline code had: a timeout returns
+        None, EOF returns b"" (and keeps doing so), and a reply that arrives
+        after its timeout is read by the next call.
+        """
+        try:
+            line = self._lines.get(timeout=timeout)
+        except queue.Empty:
+            return None
+        if line == b"":
+            self._lines.put(b"")  # stay at EOF for later calls
+        return line
 
     def is_alive(self) -> bool | None:
         """True if the server process is still running, None if unknowable.
@@ -728,10 +764,9 @@ class StdioTransport(MCPTransport):
         self.proc.stdin.flush()
 
         # Read response (with timeout)
-        import select
-        ready, _, _ = select.select([self.proc.stdout], [], [], 10.0)
-        if ready:
-            resp_line = self.proc.stdout.readline().decode("utf-8").strip()
+        raw = self._readline(10.0)
+        if raw is not None:
+            resp_line = raw.decode("utf-8").strip()
             if resp_line:
                 # Same trust boundary as the HTTP transport: a stdio server must not be
                 # able to inject the harness's internal control sentinels (VS-R03 A1).
@@ -749,11 +784,7 @@ class StdioTransport(MCPTransport):
         # retain their intent when run against either transport.
         self.proc.stdin.write(raw_bytes + b"\n")
         self.proc.stdin.flush()
-        import select
-        ready, _, _ = select.select([self.proc.stdout], [], [], 5.0)
-        if ready:
-            return self.proc.stdout.readline()
-        return None
+        return self._readline(5.0)
 
     def close(self):
         try:
@@ -4673,6 +4704,7 @@ def generate_report(
 # ---------------------------------------------------------------------------
 
 def main():
+    make_stdio_unbreakable()  # #812: a symbol must not change the exit code
     ap = argparse.ArgumentParser(description="MCP Protocol-Level Security Test Harness")
     ap.add_argument("--transport", choices=["http", "stdio"], default=None,
                     help="Transport type (required unless --simulate is used)")

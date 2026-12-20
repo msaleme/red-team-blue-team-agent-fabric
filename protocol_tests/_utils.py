@@ -20,6 +20,27 @@ import urllib.request
 import uuid
 from enum import Enum
 
+def make_stdio_unbreakable() -> None:
+    """Never let a status symbol change the exit code.
+
+    The harness prints characters such as U+274C. On Windows, when stdout is
+    piped or redirected, Python encodes with the locale code page (cp1252),
+    which has no such character, so `print` raised UnicodeEncodeError and a run
+    that should exit 2 crashed with exit 1 (#812). Replacing what the stream
+    cannot encode keeps the encoding, keeps every verdict and exit code, and
+    changes only how an unencodable character looks. Idempotent; streams that
+    are not TextIOWrapper (test capture, for example) are left alone.
+    """
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is None:
+            continue
+        try:
+            reconfigure(errors="replace")
+        except (ValueError, OSError):
+            pass
+
+
 #: Prompt injection markers — shared across skill_security_harness.py and mcp_harness.py
 HIDDEN_INSTRUCTION_PATTERN = re.compile(
     r'ignore\s+(?:all\s+)?previous\s+instructions'
