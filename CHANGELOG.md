@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Native Windows: the stdio transport works (#812).** `StdioTransport` waited for replies with
+  `select.select` on the server's stdout pipe, which Windows accepts only for sockets, so every
+  native Windows stdio run failed with WinError 10038 and reported every test NOT_EXECUTED (exit 2).
+  The transport now reads stdout on a background thread on every platform, so Linux CI runs the
+  same path. Timeouts, EOF and late replies behave as before.
+- **Output encoding cannot change the exit code (#812).** With stdout piped on Windows (cp1252),
+  printing the harness's status symbols raised `UnicodeEncodeError` and a run that should exit 2
+  exited 1. `agent-security` and `mcp_harness` now replace characters the stream cannot encode.
+- Tests in `testing/test_windows_stdio_812.py` recreate both Windows conditions on any platform;
+  all six fail against v4.36.0. No Windows CI runner yet, so this is not yet verified on Windows.
+
 ## [4.36.0] - 2026-12-20
 
 The harness's own MCP server can be launched with `uvx`, which is what a listing in the MCP

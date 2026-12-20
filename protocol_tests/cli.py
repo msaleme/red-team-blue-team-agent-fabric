@@ -717,6 +717,8 @@ def print_usage():
 
 
 def main():
+    from protocol_tests._utils import make_stdio_unbreakable
+    make_stdio_unbreakable()  # #812: covers every harness run in-process
     args = sys.argv[1:]
 
     if not args or args[0] in ("-h", "--help", "help"):
