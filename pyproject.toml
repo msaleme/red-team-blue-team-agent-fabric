@@ -66,6 +66,9 @@ Research = "https://doi.org/10.5281/zenodo.19162104"
 [project.scripts]
 agent-security = "protocol_tests.cli:main"
 ash = "protocol_tests.cli:main"
+# Same name as the distribution, because that is the command `uvx <package>` runs, and
+# `uvx` is how a client launches the PyPI entry in server.json (the MCP Registry listing).
+agent-security-harness = "protocol_tests.cli:main"
 # The quickstart's mock target, shipped (R3-12). Same module as
 # `python -m protocol_tests.mock_mcp_server`.
 agent-security-mock-mcp = "protocol_tests.mock_mcp_server:main"

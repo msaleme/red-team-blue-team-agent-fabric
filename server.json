@@ -1,0 +1,36 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.msaleme/agent-security-harness",
+  "title": "Agent Security Harness",
+  "description": "Security tests for MCP servers and AI agents. Reports PASS, FAIL or INCONCLUSIVE.",
+  "repository": {
+    "url": "https://github.com/msaleme/red-team-blue-team-agent-fabric",
+    "source": "github"
+  },
+  "version": "4.35.0",
+  "packages": [
+    {
+      "registryType": "pypi",
+      "identifier": "agent-security-harness",
+      "version": "4.35.0",
+      "runtimeHint": "uvx",
+      "runtimeArguments": [
+        {
+          "type": "named",
+          "name": "--with",
+          "value": "mcp>=2.0.0,<3",
+          "description": "The MCP SDK, which the package keeps as an optional extra"
+        }
+      ],
+      "packageArguments": [
+        {
+          "type": "positional",
+          "value": "mcp-server"
+        }
+      ],
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}

@@ -1,5 +1,7 @@
 # Agent Security Harness
 
+<!-- mcp-name: io.github.msaleme/agent-security-harness -->
+
 [![PyPI version](https://badge.fury.io/py/agent-security-harness.svg)](https://pypi.org/project/agent-security-harness/)
 [![CI](https://github.com/msaleme/red-team-blue-team-agent-fabric/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/msaleme/red-team-blue-team-agent-fabric/actions/workflows/ci.yml)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)

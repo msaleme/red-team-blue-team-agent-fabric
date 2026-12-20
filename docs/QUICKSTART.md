@@ -139,10 +139,10 @@ Use the harness as an MCP tool that any AI agent can call:
 pipx install "agent-security-harness[mcp-server]"   # or, inside a venv: pip install 'agent-security-harness[mcp-server]'
 
 # stdio mode (for Cursor, Claude Desktop, IDE integration)
-python -m mcp_server
+agent-security mcp-server
 
 # HTTP mode (for remote/production use)
-python -m mcp_server --transport http --port 8400
+agent-security mcp-server --transport http --port 8400
 ```
 
 **Add to Claude Desktop** (`claude_desktop_config.json`):
