@@ -282,7 +282,7 @@ See [docs/QUICKSTART.md](docs/QUICKSTART.md) for mock server setup, rate limitin
 | **Jailbreak/over-refusal** | - | - | Yes | **50 tests (25 + 25 FPR)** |
 | **AIUC-1 certification** | - | - | - | **E1 mapping: 23 of 50 active requirements listed, 19 with named tests** (release 2026-10-15; [crosswalk](docs/AIUC1-CROSSWALK.md)) |
 | **OWASP Agentic v1.1** | - | - | - | **T1–T17 commit-pinned: 12 direct, 5 partial, 0 not evidenced** |
-| **Research backing** | - | Cisco blog | Papers | **7 DOIs + 3 NIST submissions** (self-authored; see [Research](#research)) |
+| **Research backing** | - | Cisco blog | Papers | **Zenodo preprints and reports, plus public comments to NIST** (self-authored; publications listed in [Research](#research)) |
 | **MCP server mode** | - | - | - | **Yes - invoke from any AI agent** |
 | **Statistical testing** | - | - | - | **Wilson CIs, multi-trial** |
 | **Total tests** | Config checks | YARA rules | Model probes | **680 active tests across 50 test-bearing modules** |
