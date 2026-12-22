@@ -108,11 +108,11 @@ API key environment variables (e.g. `PLATFORM_API_KEY`) are **test fixtures the 
 - **PyPI:** https://pypi.org/project/agent-security-harness/ — VirusTotal: 0/92 clean
 - **GitHub:** https://github.com/msaleme/red-team-blue-team-agent-fabric — Apache 2.0
 - **Author:** Michael K. Saleme · ORCID [0009-0003-6736-1900](https://orcid.org/0009-0003-6736-1900)
-- **Research backing:** five Zenodo DOIs cited in README, three NIST AI 800-2 submissions
+- **Research backing:** self-authored Zenodo preprints and reports (listed in README), plus public comments to NIST
 
 ## Research backing
 
-Five public preprints deposited on Zenodo (not represented as peer-reviewed publications) and three NIST submissions underpin the methodology. See [README.md](README.md) for full DOI list.
+Self-authored preprints and reports on Zenodo (none represented as peer-reviewed) and public comments to NIST accompany the methodology. See the Research section of [README.md](README.md) for the full DOI list.
 
 ## CI/CD integration
 

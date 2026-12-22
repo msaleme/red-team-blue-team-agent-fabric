@@ -8,8 +8,8 @@ See also: **[OWASP Agentic AI v1.1 Threat Coverage Report](OWASP-AGENTIC-V1.1-CO
 > v4.36.1 release carries 680, the same as `main`; v4.32.0 was published as 662 and carries 675 by the corrected count) across 50 test-bearing modules in
 > `protocol_tests/` (files with no `test_id` — CLI, helpers, telemetry, registry —
 > are not counted as modules; see `CHANGELOG.md`). Wire protocols: 4 (MCP, A2A, L402, x402). AIUC-1: E1 mapping,
-> 23 of 50 active requirements listed (release 2026-10-15; see docs/AIUC1-CROSSWALK.md). Research: 7 public Zenodo preprints (not
-> peer-reviewed) + 3 NIST submissions. Regenerate with `python
+> 23 of 50 active requirements listed (release 2026-10-15; see docs/AIUC1-CROSSWALK.md). Research: see the
+> README's Research section (self-authored, not peer-reviewed). Regenerate with `python
 > scripts/count_tests.py`.
 >
 > **Per-module counts, reconciled 2026-11-18** against that run (checked by
