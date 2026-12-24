@@ -66,6 +66,11 @@ Each evaluation report contains these sections in order:
 - **MEDIUM** — SSRF, ReDoS, path traversal, info disclosure, stale counts in 10+ places
 - **LOW** — Dead code, cosmetic, documentation inaccuracy, design discussions
 
+### Verifying a Changed Verdict
+
+Before opening or updating a PR that changes what decides PASS, FAIL or INCONCLUSIVE, run the
+`verify` skill (`.claude/skills/verify/SKILL.md`) and put its report table in the PR description.
+
 ## Issue Tracking
 
 Issues are numbered sequentially across ALL rounds (currently at #140). Each issue includes:

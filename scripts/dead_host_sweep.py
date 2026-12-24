@@ -294,8 +294,12 @@ def _instantiate(cls, target: str = CLOSED_PORT):
     return cls(target)
 
 
-def sweep(target: str = CLOSED_PORT) -> list[dict]:
+def sweep(target: str = CLOSED_PORT, only: set[str] | None = None) -> list[dict]:
     """Run every discoverable suite against *target* and report what passes.
+
+    *only* limits the run to the named module stems, for checking one change
+    (scripts/pole_matrix.py). A name that is not a candidate raises: a typo
+    must not become an empty, clean-looking table.
 
     The target is a parameter because the closed port is one shape of a
     question, not the whole question. scripts/permissive_host_sweep.py passes
@@ -303,6 +307,12 @@ def sweep(target: str = CLOSED_PORT) -> list[dict]:
     """
     rows = []
     candidates = _candidate_modules()
+    if only is not None:
+        unknown = sorted(set(only) - set(candidates))
+        if unknown or not only:
+            raise SweepCoverageError(
+                f"not registered live-sweep modules: {unknown or 'none named'}")
+        candidates = [c for c in candidates if c in only]
     for name in candidates:
         _, suites = _suites(name)
         if not suites:
