@@ -404,7 +404,7 @@ model, a standards landscape, and the live reference environment the telemetry a
 | Decision Governance Benchmark Leaderboard | [benchmarks/LEADERBOARD.md](benchmarks/LEADERBOARD.md) |
 | Related Work | [docs/RELATED-WORK.md](docs/RELATED-WORK.md) |
 | Comparison (detailed) | [docs/COMPARISON.md](docs/COMPARISON.md) |
-| Privacy & Telemetry | [docs/PRIVACY.md](docs/PRIVACY.md) |
+| Privacy & Telemetry | [docs/PRIVACY.md](docs/PRIVACY.md) (changed 2026-12-24: "Enterprise Engagements" section removed; data collection unchanged) |
 
 ---
 

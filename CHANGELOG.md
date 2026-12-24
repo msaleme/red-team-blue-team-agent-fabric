@@ -15,6 +15,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   test in a named module reports at the eleven existing sweep targets. No test IDs or verdicts
   change.
 
+### Removed
+
+- **`docs/PRIVACY.md`: the "Enterprise Engagements" section.** It set out terms for enterprise and
+  consulting engagements, which this project does not offer (`ROADMAP.md`: not a commercial
+  product). What the software collects, and how telemetry and the registry work, is unchanged.
+- **`docs/proposals/entity-decision.md`.** An April 2026 planning memo about which legal entity
+  signs the work. It is not about the harness and no longer describes the project.
+
 ## [4.36.1] - 2026-12-21
 
 Native Windows support for the stdio transport. Same 680 test IDs and the same verdicts; 50
