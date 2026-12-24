@@ -365,9 +365,10 @@ def sweep(target: str = CLOSED_PORT, only: set[str] | None = None) -> list[dict]
     # the gap that hid R3-01, and a table is not allowed to omit it quietly.
     _assert_every_candidate_exercised(candidates, rows)
     # The excused registrations appear as rows too, so the table shows the
-    # whole registry and a reader can see the reason beside each gap.
+    # whole registry and a reader can see the reason beside each gap. Not in a
+    # filtered run, which never claims to show the registry.
     from protocol_tests.cli import HARNESSES
-    for reg_name, reason in NOT_APPLICABLE.items():
+    for reg_name, reason in (NOT_APPLICABLE.items() if only is None else ()):
         rows.append({"module": HARNESSES[reg_name]["module"].rsplit(".", 1)[1],
                      "registry_name": reg_name,
                      "status": f"not-applicable: {reason}"})

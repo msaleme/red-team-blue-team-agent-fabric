@@ -64,6 +64,9 @@ class PoleMatrixTests(unittest.TestCase):
             with self.subTest(only=only), self.assertRaises(SweepCoverageError):
                 sweep(only=only)
 
+    def test_a_filtered_sweep_returns_only_what_was_asked_for(self):
+        self.assertEqual({r["module"] for r in sweep(only={"mcp_harness"})}, {"mcp_harness"})
+
     def test_nothing_measured_exits_2(self):
         for argv in (["no_such_harness"], ["mcp_harness", "--test", "MCP-999"]):
             with self.subTest(argv=argv), \
