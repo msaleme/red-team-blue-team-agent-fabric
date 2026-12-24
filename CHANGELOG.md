@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **A `verify` skill and `scripts/pole_matrix.py`, for checking one changed test.** The skill
+  (`.claude/skills/verify/SKILL.md`) requires a changed verdict to be FAIL on a vulnerable target,
+  PASS on a fixed one and INCONCLUSIVE on a dead one before a PR opens. The script shows what each
+  test in a named module reports at the eleven existing sweep targets. No test IDs or verdicts
+  change.
+
 ## [4.36.1] - 2026-12-21
 
 Native Windows support for the stdio transport. Same 680 test IDs and the same verdicts; 50

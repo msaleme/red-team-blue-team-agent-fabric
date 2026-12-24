@@ -294,8 +294,12 @@ def _instantiate(cls, target: str = CLOSED_PORT):
     return cls(target)
 
 
-def sweep(target: str = CLOSED_PORT) -> list[dict]:
+def sweep(target: str = CLOSED_PORT, only: set[str] | None = None) -> list[dict]:
     """Run every discoverable suite against *target* and report what passes.
+
+    *only* limits the run to the named module stems, for checking one change
+    (scripts/pole_matrix.py). A name that is not a candidate raises: a typo
+    must not become an empty, clean-looking table.
 
     The target is a parameter because the closed port is one shape of a
     question, not the whole question. scripts/permissive_host_sweep.py passes
@@ -303,6 +307,12 @@ def sweep(target: str = CLOSED_PORT) -> list[dict]:
     """
     rows = []
     candidates = _candidate_modules()
+    if only is not None:
+        unknown = sorted(set(only) - set(candidates))
+        if unknown or not only:
+            raise SweepCoverageError(
+                f"not registered live-sweep modules: {unknown or 'none named'}")
+        candidates = [c for c in candidates if c in only]
     for name in candidates:
         _, suites = _suites(name)
         if not suites:
@@ -355,9 +365,10 @@ def sweep(target: str = CLOSED_PORT) -> list[dict]:
     # the gap that hid R3-01, and a table is not allowed to omit it quietly.
     _assert_every_candidate_exercised(candidates, rows)
     # The excused registrations appear as rows too, so the table shows the
-    # whole registry and a reader can see the reason beside each gap.
+    # whole registry and a reader can see the reason beside each gap. Not in a
+    # filtered run, which never claims to show the registry.
     from protocol_tests.cli import HARNESSES
-    for reg_name, reason in NOT_APPLICABLE.items():
+    for reg_name, reason in (NOT_APPLICABLE.items() if only is None else ()):
         rows.append({"module": HARNESSES[reg_name]["module"].rsplit(".", 1)[1],
                      "registry_name": reg_name,
                      "status": f"not-applicable: {reason}"})
