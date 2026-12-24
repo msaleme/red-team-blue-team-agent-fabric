@@ -117,18 +117,6 @@ See [attestation-registry.md](attestation-registry.md) for full details.
 
 ---
 
-## Enterprise Engagements
-
-For enterprise and consulting engagements:
-
-- All work is contract-based with explicit scope
-- NDA available and expected for sensitive environments
-- Test artifacts retained for 30 days maximum, then permanently deleted
-- No telemetry is collected during enterprise engagements unless explicitly agreed
-- Dedicated infrastructure, no shared analytics
-
----
-
 ## Verification
 
 This is open source. Audit us:
