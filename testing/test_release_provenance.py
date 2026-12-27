@@ -362,11 +362,9 @@ class TestTheWorkflowWiring(unittest.TestCase):
         self.assertEqual(perms.get("contents"), "write",
                          "attaching assets to the Release needs contents: write")
 
-    def test_non_docker_actions_are_pinned_to_a_sha(self):
+    def test_every_action_is_pinned_to_a_sha(self):
         import re
         for uses in re.findall(r"uses: (\S+)", self.text):
-            if uses.startswith("pypa/gh-action-pypi-publish"):
-                continue                          # docker action; needs a tag ref
             with self.subTest(uses=uses):
                 ref = uses.split("@")[-1]
                 self.assertRegex(ref, r"^[0-9a-f]{40}$",
