@@ -363,22 +363,25 @@ Validation errors are reported with the file path and field name. Invalid patter
 
 ```bash
 # Run all community patterns
-agent-security-harness run --community
+agent-security test community --community --url http://localhost:8080/mcp
 
 # Run a specific pattern file
-agent-security-harness run --pattern community_modules/examples/crewai_role_escape.yaml
+agent-security test community --pattern community_modules/examples/mcp_description_exfil.yaml --url http://localhost:8080/mcp
 
 # Run patterns matching a framework
-agent-security-harness run --community --framework crewai
+agent-security test community --community --framework mcp --url http://localhost:8080/mcp
 
 # Run patterns matching a severity
-agent-security-harness run --community --severity critical,high
+agent-security test community --community --severity critical,high --url http://localhost:8080/mcp
 
-# Validate patterns without running them
-agent-security-harness validate --community
+# Validate registered patterns without running them
+agent-security test community --validate
+
+# Validate a new pattern that is not in MANIFEST.yaml yet
+agent-security test community --validate --no-strict --pattern community_modules/contrib/my_attack.yaml
 
 # List all discovered community patterns
-agent-security-harness list --community
+agent-security test community --list
 ```
 
 Exit codes: `0` every pattern passed; `1` at least one pattern failed; `2`

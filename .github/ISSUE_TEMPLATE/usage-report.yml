@@ -1,0 +1,47 @@
+name: Usage Report
+description: Tell us you used the harness, what helped and what got in the way
+title: "[Usage] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This issue is public. Leave out hostnames, credentials and anything your organization
+        would not want shared. Report a vulnerability you found to whoever runs that system, not here.
+  - type: input
+    id: version
+    attributes:
+      label: Harness version
+      description: The output of `agent-security version`
+    validations:
+      required: true
+  - type: textarea
+    id: target
+    attributes:
+      label: What you ran it on
+      description: In general terms, for example "an internal MCP server, before release"
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What happened
+      description: What it found, what it missed, and any verdict you think is wrong
+    validations:
+      required: true
+  - type: textarea
+    id: friction
+    attributes:
+      label: What got in your way
+    validations:
+      required: false
+  - type: dropdown
+    id: mention
+    attributes:
+      label: May we mention this publicly as an example of use?
+      description: We would link to this issue and describe it as use, never as an endorsement.
+      options:
+        - "No"
+        - "Yes, by my GitHub username"
+        - "Ask me first"
+    validations:
+      required: true

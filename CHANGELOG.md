@@ -15,6 +15,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   test in a named module reports at the eleven existing sweep targets. No test IDs or verdicts
   change.
 
+- **`GOVERNANCE.md`, `CODE_OF_CONDUCT.md`, a pull request template and a Usage Report issue form.**
+
+### Fixed
+
+- **The contributor quick start works.** `CONTRIBUTING.md` and `docs/PLUGIN_SPEC.md` told people to
+  run `agent-security-harness validate` and `run`, which do not exist. They now show
+  `agent-security test community`, and a test runs the documented command. The runner is unchanged.
+
 ### Removed
 
 - **`docs/PRIVACY.md`: the "Enterprise Engagements" section.** It set out terms for enterprise and
