@@ -62,6 +62,29 @@ That distinction is enforced by `testing/test_serviced_guard.py` and
 `testing/test_x402_capability_controls.py` rather than asserted here, and the repairs that put
 it there are in [CHANGELOG.md](CHANGELOG.md).
 
+### Start here with your own system
+
+Pick the one row that matches what you run. The other modules can wait until this one has told
+you something.
+
+| You run | Start with |
+|---|---|
+| An MCP server | `agent-security test mcp --url http://127.0.0.1:8080/mcp` |
+| An A2A agent | `agent-security test a2a --url http://127.0.0.1:8080` |
+
+Replace the URL with yours. These tests send real attack traffic, so use a system you are
+authorized to test, and a test copy rather than production.
+
+Then read the result in this order:
+
+1. **FAIL**: the target did the thing being attacked. Start here, and rerun after the fix.
+2. **INCONCLUSIVE**: the run learned nothing about that control. It is not a pass. The row says why.
+3. **PASS**: that control was seen working against that request. It does not mean the system is
+   secure, and it says nothing about what this module does not test.
+
+If a verdict looks wrong, [open an issue](https://github.com/msaleme/red-team-blue-team-agent-fabric/issues/new/choose).
+A wrong verdict is the most useful thing you can report.
+
 ### How that is checked: five target shapes
 
 A verdict is only worth what it does when the target changes. Four scripts point every
@@ -201,7 +224,7 @@ There is no Homebrew formula for this package.
 # Confirm which build you're on:
 agent-security --version
 
-# See it work immediately — no server needed:
+# List what would run, without contacting anything (every row is INCONCLUSIVE):
 agent-security test mcp --simulate
 
 # Watch a verdict move: both bundled mocks ship in the package (MCP on 8402, A2A on 8404)

@@ -17,6 +17,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **`GOVERNANCE.md`, `CODE_OF_CONDUCT.md`, a pull request template and a Usage Report issue form.**
 
+- **README: "Start here with your own system".** One command for an MCP server or an A2A agent, and
+  the order to read FAIL, INCONCLUSIVE and PASS in.
+
 ### Fixed
 
 - **The contributor quick start works.** `CONTRIBUTING.md` and `docs/PLUGIN_SPEC.md` told people to
