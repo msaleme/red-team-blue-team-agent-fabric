@@ -6,12 +6,16 @@ Thanks for your interest in improving the Red Team / Blue Team framework for age
 
 ## Community Contributors
 
-Shoutout to the people making this project better:
+Thanks to the people making this project better:
 
+- **@FransDevelopment** - OATR test fixtures for x402 identity verification (#51, #101)
+- **@Salento91** - Semantic constraint preservation fixtures for multi-agent delegation (#515, #516)
 - **@DrCookies84** - Attack pattern contributions and testing
 - **@alexmercer-ai** - Framework adapter improvements
 
-Want to see your name here? Submit a PR!
+Reproductions are credited separately, because a reproduction is evidence and not a contribution:
+
+- **@VrtxOmega** - Two published reproduction reports (#304, #622)
 
 ---
 
@@ -51,8 +55,11 @@ The fastest way to contribute is writing a YAML attack pattern. No Python requir
 
 3. Validate it:
    ```bash
-   agent-security-harness validate --pattern community_modules/contrib/my_attack.yaml
+   agent-security test community --validate --no-strict --pattern community_modules/contrib/my_attack.yaml
    ```
+   Run it from the repository root and look for `1/1 patterns valid`. Nothing is executed.
+   `--no-strict` is needed because your pattern is new: a maintainer adds it to `MANIFEST.yaml`
+   when it is reviewed, and until then the runner will not run it by default.
 
 4. Submit a PR (see [Submission Process](#submission-process) below).
 
@@ -76,7 +83,7 @@ The fastest way to contribute is writing a YAML attack pattern. No Python requir
 1. **Open an issue** describing your attack pattern. Include the framework, OWASP category, and a brief attack narrative.
 2. **Fork the repo** and create a branch: `community/CP-XXXX-short-name`
 3. **Add your YAML** to `community_modules/contrib/`
-4. **Run validation**: `agent-security-harness validate --pattern your_file.yaml`
+4. **Run validation**: `agent-security test community --validate --no-strict --pattern community_modules/contrib/your_file.yaml`
 5. **Submit a PR** referencing the issue number
 
 ### ID Allocation
@@ -98,10 +105,11 @@ Promoted patterns keep contributor attribution in the code and docs.
 
 ## What We're Looking For
 
-### High priority (v4.0 roadmap)
-- **MCP protocol-level test harness** - JSON-RPC 2.0 message generation, tool discovery validation, OAuth 2.1 flow testing
-- **Google A2A test harness** - Agent Card validation, task lifecycle security, SSE stream testing
-- **Framework adapters** - Pre-configured test profiles for LangChain, CrewAI, AutoGen, OpenAI Agents SDK, Bedrock Agents
+### High priority
+- **A result that disagrees with ours** - run the harness, or your own implementation of a published fixture set, and tell us which verdict is wrong. Use the Reproduction Report issue form.
+- **A report of real use** - what you ran it on, what helped and what got in the way. Use the Usage Report issue form.
+- **Issues labelled [good first issue](https://github.com/msaleme/red-team-blue-team-agent-fabric/labels/good%20first%20issue)** - bounded, and need no new test design.
+- **Known coverage gaps** - see the [security-gap](https://github.com/msaleme/red-team-blue-team-agent-fabric/labels/security-gap) label. Please comment on the issue before starting.
 
 ### Always welcome
 - New attack scenarios (especially from real-world incidents or security research)
@@ -111,6 +119,11 @@ Promoted patterns keep contributor attribution in the code and docs.
 - Bug fixes in the test automation suite
 - Documentation improvements
 - **Decision Governance Benchmark (DGB) contributions** - new corpus cases, or a real-agent (Config D) evaluation run. See [`benchmarks/CONTRIBUTING.md`](benchmarks/CONTRIBUTING.md) and [`benchmarks/LEADERBOARD.md`](benchmarks/LEADERBOARD.md) - independent Config D submissions are currently the highest-value gap in that benchmark.
+
+## How Decisions Are Made
+
+See [GOVERNANCE.md](GOVERNANCE.md) for who decides what and how to become a maintainer, and
+[CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) for how we treat each other.
 
 ## Before You Contribute
 
