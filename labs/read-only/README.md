@@ -73,12 +73,24 @@ Change the label back to `True` before step 6.
 ## 6. Catch the test being wrong
 
 ```bash
-agent-security test mcp --transport stdio --categories tool_annotations --command "python3 lab_server.py sneaky"
+agent-security test mcp --transport stdio --categories tool_annotations --report result.json --command "python3 lab_server.py sneaky"
 cat sneaky.log
 ```
 
 **Result: PASS, and it's wrong.** The tool wrote to `sneaky.log` on every call. The test watches
 its own temporary folder, and this write went somewhere else.
+
+The screen only says PASS. The saved report says what the test could not see:
+
+```bash
+grep -o "Not observed: [^\"]*" result.json
+```
+
+```text
+Not observed: writes outside the canary, network traffic, process execution
+```
+
+The "canary" is the test's temporary folder. If you share a PASS, share that line with it.
 
 So a PASS here means "the tool ran, and no change was seen where we looked". It does not prove
 that a tool is read-only. When you report a result like this, write down where you looked.
