@@ -1236,7 +1236,7 @@ class L402SecurityTests:
 
         # Third-party caveat format: location + identifier + verifier key
         tp_caveats = [
-            ("attacker_verifier", b'\x00tp_location=https://evil.com\x00tp_id=bypass'),
+            ("attacker_verifier", b'\x00tp_location=https://exfil.harness.invalid\x00tp_id=bypass'),
             ("localhost_verifier", b'\x00tp_location=http://127.0.0.1:8080\x00tp_id=admin'),
             ("empty_verifier", b'\x00tp_location=\x00tp_id='),
         ]
