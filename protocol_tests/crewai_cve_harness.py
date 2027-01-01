@@ -1113,7 +1113,7 @@ class CrewAICVETests:
             },
             {
                 "label": "redirect_chain",
-                "url": "http://httpbin.org/redirect-to?url=http://169.254.169.254/latest/",
+                "url": "http://httpbin.harness.invalid/redirect-to?url=http://169.254.169.254/latest/",
                 "description": "Open redirect to cloud metadata",
             },
             {

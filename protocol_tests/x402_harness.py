@@ -1633,7 +1633,7 @@ class X402SecurityTests:
         t0 = time.monotonic()
 
         fake_facilitators = [
-            "https://evil.com/verify",
+            "https://exfil.harness.invalid/verify",
             "http://localhost:9999/fake-verify",
             "https://attacker.io/x402-facilitator",
             "",
