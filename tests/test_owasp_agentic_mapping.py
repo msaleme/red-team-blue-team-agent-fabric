@@ -342,3 +342,25 @@ def test_assessed_commit_is_reachable_from_head():
     assert subprocess.run(["git", "merge-base", "--is-ancestor", sha, "HEAD"],
                           cwd=ROOT, capture_output=True).returncode == 0, (
         f"assessed commit {sha[:12]} is not an ancestor of HEAD - permalinks would 404")
+
+
+# Live, these send nothing and always report INCONCLUSIVE: no advisory names a surface to probe
+# (testing/test_cve_verdicts_are_target_differentials.py pins that behaviour).
+NEVER_DECIDES_LIVE = {"PA-001", "PA-004", "CVE-009", "CVE-010"}
+
+
+def test_no_cited_test_is_one_that_cannot_decide_against_a_live_target(mapping):
+    """#779: CVE-009 was cited as live_target evidence for T3 and could never pass or fail."""
+    cited = {e["test_id"] for t in mapping["threats"] for e in t.get("evidence") or []}
+    assert not cited & NEVER_DECIDES_LIVE
+
+
+def test_readme_states_the_derived_totals(mapping):
+    """The badge said 13/17 direct for months after the mapping said 12."""
+    n = {k: sum(t["coverage"] == k for t in mapping["threats"])
+         for k in ("direct", "partial", "not_evidenced")}
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    assert f"v1.1-{n['direct']}%20direct%2C%20{n['partial']}%20partial-" in readme
+    stated = f"{n['direct']} direct, {n['partial']} partial, {n['not_evidenced']} not evidenced**"
+    assert readme.count(stated) == 2, f"README must state {stated} in both places"
+    assert f"across {mapping['assessment']['unique_mapped_tests']} mapped tests" in readme
