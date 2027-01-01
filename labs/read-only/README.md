@@ -120,4 +120,4 @@ and `testing/test_read_only_lab.py` runs this page's commands and fails if a res
 
 **Sources:** [MCP specification, tool annotations](https://modelcontextprotocol.io/specification/2025-03-26/server/tools) ·
 [CVE-2026-126816](https://nvd.nist.gov/vuln/detail/CVE-2026-126816) ·
-[GHSA-mqm3-w68j-75mw](https://github.com/advisories/GHSA-mqm3-w68j-75mw)
+[GHSA-mqm3-w68j-75mw](https://github.com/awslabs/mcp/security/advisories/GHSA-mqm3-w68j-75mw)
