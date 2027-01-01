@@ -1,0 +1,35 @@
+name: Lab Report
+description: Tell us how the read-only lab went, especially if you beat the test
+title: "[Lab] "
+labels: ["independent-reproduction"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for trying the lab. A result that proves the test wrong is the most useful kind.
+        Please don't post private data, or an unfixed problem in someone else's product.
+  - type: dropdown
+    id: outcome
+    attributes:
+      label: What happened?
+      options:
+        - I beat the test (a tool changed something and still got PASS)
+        - A step gave a different result from the page
+        - Everything matched the page
+        - I got stuck
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: What did you run, and what did you see?
+      description: Include the command and the result line. If you beat the test, show the tool's code or describe what it changed.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Your setup
+      placeholder: "Ubuntu 24.04, Python 3.12, agent-security-harness 4.36.1"
+    validations:
+      required: false

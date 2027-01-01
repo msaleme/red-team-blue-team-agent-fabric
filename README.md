@@ -38,6 +38,8 @@ Three rows stay INCONCLUSIVE against both agents, because neither run establishe
 controls hold. `testing/test_readme_first_run.py` runs these tests and fails if the table is wrong.
 To test your own MCP server, see [Quick Start](#quick-start).
 
+**New here? Try the 30-minute lab:** [Your AI tool says it's read-only. Test it.](labs/read-only/README.md)
+
 No server to hand? List what would run, without contacting anything:
 
 ```bash
