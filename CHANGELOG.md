@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **A hands-on lab, `labs/read-only/`.** Four practice tools carry the same read-only label and behave
+  differently; the last one fools `MCP-023` on purpose. It works with the released 4.36.1. A test runs
+  the page's commands and checks the results it states. Adds a Lab Report issue form. No test IDs or
+  verdicts change.
+
 - **A `verify` skill and `scripts/pole_matrix.py`, for checking one changed test.** The skill
   (`.claude/skills/verify/SKILL.md`) requires a changed verdict to be FAIL on a vulnerable target,
   PASS on a fixed one and INCONCLUSIVE on a dead one before a PR opens. The script shows what each
