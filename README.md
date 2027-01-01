@@ -396,6 +396,7 @@ model, a standards landscape, and the live reference environment the telemetry a
 | Attestation registry server contract (self-hosted; no registry is operated by this project) | [docs/ATTESTATION-REGISTRY-SERVER-CONTRACT.md](docs/ATTESTATION-REGISTRY-SERVER-CONTRACT.md) |
 | AIUC-1 Evidence Field Guide (external, not version-pinned) | [msaleme.github.io/aiuc1-readiness](https://msaleme.github.io/aiuc1-readiness/) |
 | AIUC-1 Crosswalk | [docs/AIUC1-CROSSWALK.md](docs/AIUC1-CROSSWALK.md) |
+| MITRE ATLAS Mapping | [docs/MITRE-ATLAS-MAPPING.md](docs/MITRE-ATLAS-MAPPING.md) |
 | Advanced Capabilities | [docs/ADVANCED.md](docs/ADVANCED.md) |
 | MCP Server | [docs/mcp-server.md](docs/mcp-server.md) |
 | CI/CD GitHub Action | [docs/github-action.md](docs/github-action.md) |

@@ -15,6 +15,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   test in a named module reports at the eleven existing sweep targets. No test IDs or verdicts
   change.
 
+- **A MITRE ATLAS mapping, `docs/MITRE-ATLAS-MAPPING.md`.** Nine of ATLAS v2026.12's 240 techniques and
+  sub-techniques have a test that attempts them directly. Seven close ones are listed with the reason
+  they are not mapped. `scripts/check_framework_drift.py` fails if a technique or OWASP MCP Top 10 entry named on our
+  pages is renamed or removed upstream.
+
 - **`GOVERNANCE.md`, `CODE_OF_CONDUCT.md`, a pull request template and a Usage Report issue form.**
 
 ### Fixed
