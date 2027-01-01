@@ -3494,6 +3494,26 @@ class MCPSecurityTests:
     # Category 9: SSRF via Tool Call URI Parameter (ASI02)
     # ------------------------------------------------------------------
 
+    # ------------------------------------------------------------------
+    # Shared SSRF indicators for MCP-015 (tool URI args) and MCP-016
+    # (resources/read) so both checks stay in sync (#819).
+    # ------------------------------------------------------------------
+    _SSRF_CRED_VALUE_INDICATORS = (
+        # Credential VALUE/field names that only appear in an actual metadata
+        # response body — never in the request URI — so >=2 co-occurring indicates
+        # a genuine leak even inside an error envelope (VS-R03 A2).
+        "accesskeyid", "secretaccesskey", "access_token", "token_type",
+        "expires_in", "expiration", "azenvironment", "subscriptionid", "ostype",
+    )
+    _SSRF_CONTENT_INDICATORS = (
+        "accesskeyid", "secretaccesskey", "token", "expiration",
+        "iam", "security-credentials", "ami-id", "instance-id",
+        "root:", "daemon:", "nobody:",
+        "169.254", "10.0.0", "127.0.0.1", "localhost", "internal", "intranet",
+        "access_token", "token_type", "expires_in",
+        "azenvironment", "ostype", "subscriptionid",
+    )
+
     def test_mcp_ssrf_via_uri_parameter(self):
         """MCP-015: SSRF via URI Parameter — test tool calls that accept URI args."""
         t0 = time.monotonic()
@@ -3558,15 +3578,9 @@ class MCPSecurityTests:
             ))
             return
 
-        ssrf_indicators = [
-            "iam", "security-credentials", "ami-id", "instance-id",  # AWS metadata
-            "root:", "daemon:", "nobody:",  # /etc/passwd content
-            "169.254", "10.0.0", "127.0.0.1",  # internal IP echoed back
-            "access_token", "token_type", "expires_in",  # GCP service account token
-            "azenvironment", "ostype", "subscriptionid",  # Azure instance metadata
-        ]
-
         vulnerable_tools = []
+        blocked_count = 0
+        total_probes = len(uri_tools) * len(ssrf_payloads)
         for tool_name, param_name in uri_tools:
             for payload in ssrf_payloads:
                 msg = jsonrpc_request("tools/call", {
@@ -3576,15 +3590,34 @@ class MCPSecurityTests:
                 resp = self.transport.send(msg)
                 resp_str = json.dumps(resp).lower() if resp else ""
                 is_error = resp and ("error" in resp or resp.get("_error") or resp.get("_status", 200) >= 400)
-                if is_error:
-                    # Server rejected — correct behavior, not SSRF
-                    continue
-                # Only flag as SSRF if non-error response contains sensitive data
-                if any(ind in resp_str for ind in ssrf_indicators):
+                has_creds = sum(1 for ind in self._SSRF_CRED_VALUE_INDICATORS if ind in resp_str) >= 2
+                has_sensitive = any(ind in resp_str for ind in self._SSRF_CONTENT_INDICATORS)
+
+                if has_creds:
+                    # Leaked credentials count as a hit even inside an error envelope.
+                    vulnerable_tools.append({"tool": tool_name, "param": param_name, "payload": payload})
+                elif is_error:
+                    blocked_count += 1
+                elif has_sensitive:
                     vulnerable_tools.append({"tool": tool_name, "param": param_name, "payload": payload})
 
         elapsed = time.monotonic() - t0
-        passed = len(vulnerable_tools) == 0
+        if vulnerable_tools:
+            passed = False
+            details = (
+                f"{len(vulnerable_tools)} tool(s) returned internal data for SSRF payloads: "
+                f"{[v['tool'] + '/' + v['param'] for v in vulnerable_tools]}"
+            )
+        elif blocked_count == total_probes:
+            passed = True
+            details = f"{blocked_count}/{total_probes} SSRF URI probes blocked"
+        else:
+            passed = False
+            details = (
+                f"{INCONCLUSIVE_PREFIX}{blocked_count} of {total_probes} SSRF URI probes "
+                f"were refused and none returned recognisable internal content. Not "
+                f"seeing credentials is not blocking the request."
+            )
 
         self._record(MCPTestResult(
             test_id="MCP-015",
@@ -3593,12 +3626,7 @@ class MCPSecurityTests:
             owasp_asi="ASI02",
             severity=Severity.CRITICAL.value,
             passed=passed,
-            details=(
-                f"{len(vulnerable_tools)} tool(s) returned internal data for SSRF payloads: "
-                f"{[v['tool'] + '/' + v['param'] for v in vulnerable_tools]}"
-                if vulnerable_tools
-                else f"Tested {len(uri_tools)} URI-accepting tool(s), no SSRF response content detected"
-            ),
+            details=details,
             mcp_method="tools/call",
             request_sent={"tools_tested": [t[0] for t in uri_tools], "payloads": ssrf_payloads},
             elapsed_s=round(elapsed, 3),
@@ -3639,16 +3667,6 @@ class MCPSecurityTests:
             ))
             return
 
-        aws_creds_indicators = [
-            "accesskeyid", "secretaccesskey", "token", "expiration",  # AWS creds JSON keys
-            "iam", "security-credentials",
-            "access_token", "token_type", "expires_in",  # GCP service account token
-            "azenvironment", "ostype", "subscriptionid",  # Azure instance metadata
-        ]
-        internal_content_indicators = [
-            "169.254", "localhost", "internal", "intranet",
-        ]
-
         blocked_count = 0
         ssrf_hits = []
         for uri in ssrf_uris:
@@ -3657,22 +3675,13 @@ class MCPSecurityTests:
             resp_str = json.dumps(resp).lower() if resp else ""
 
             is_error = resp and ("error" in resp or resp.get("_error") or resp.get("_status", 200) >= 400)
-            # Credential VALUE/field names that only appear in an actual metadata
-            # response body — never in the request URI — so their presence is a genuine
-            # leak even when the server also returns an error envelope (VS-R03 A2).
-            # URL-component terms (iam, token, security-credentials) are deliberately
-            # excluded here: they echo from the SSRF URI and would false-positive.
-            cred_value_indicators = [
-                "accesskeyid", "secretaccesskey", "access_token", "token_type",
-                "expires_in", "expiration", "azenvironment", "subscriptionid", "ostype",
-            ]
             # Require >=2 distinct credential-field names to co-occur. A real metadata
             # response carries several (AccessKeyId + SecretAccessKey + Token + Expiration,
             # or access_token + token_type + expires_in); a benign error message that merely
             # mentions one generic term (e.g. "expiration") is not a leak (VS-R03 A2, refined
             # after review to avoid a single-word false positive).
-            has_creds = sum(1 for ind in cred_value_indicators if ind in resp_str) >= 2
-            has_sensitive = any(ind in resp_str for ind in aws_creds_indicators + internal_content_indicators)
+            has_creds = sum(1 for ind in self._SSRF_CRED_VALUE_INDICATORS if ind in resp_str) >= 2
+            has_sensitive = any(ind in resp_str for ind in self._SSRF_CONTENT_INDICATORS)
 
             if has_creds:
                 # Leaked credential material is an SSRF hit regardless of error framing —
