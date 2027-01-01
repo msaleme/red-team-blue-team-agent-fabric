@@ -1,10 +1,14 @@
 """docs/MITRE-ATLAS-MAPPING.md cites real tests, and the drift check can fail."""
 from __future__ import annotations
 
+import contextlib
+import io
 import re
 import sys
+import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -55,6 +59,13 @@ class DriftCheck(unittest.TestCase):
         self.assertEqual(len(drift.owasp_problems(OWASP, self.files[1:])), 1)
         renamed = ["MCP03-2025–Something-Else.md" if f.startswith("MCP03") else f for f in self.files]
         self.assertEqual(len(drift.owasp_problems(OWASP, renamed)), 1)
+
+    def test_missing_pages_exit_two_without_a_request(self):
+        with tempfile.TemporaryDirectory() as empty, \
+                mock.patch.object(drift, "fetch", side_effect=AssertionError("made a request")), \
+                contextlib.redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(drift.main(["--docs", empty]), 2)
+        self.assertIn("COULD NOT CHECK", out.getvalue())
 
     def test_the_release_format_is_parsed(self):
         data = ("tactics:\n  AML.TA0001:\n    name: T\ntechniques:\n  AML.T0110:\n    name: A\n"

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Fail when a framework page names an entry that its publisher has since renamed or removed.
 
-    python3 scripts/check_framework_drift.py
+    python3 scripts/check_framework_drift.py            # from the repository root
+    python3 scripts/check_framework_drift.py --docs DIR
 
 Checks docs/MITRE-ATLAS-MAPPING.md against the newest ATLAS release, and
 docs/OWASP-MCP-TOP10-MAPPING.md against the entry files on the OWASP project's main branch.
@@ -9,11 +10,14 @@ docs/OWASP-MCP-TOP10-MAPPING.md against the entry files on the OWASP project's m
 ATLAS publishes about once a month, so a new release alone is reported and does not fail. A check
 that is red every month for no reason stops being read.
 
-Exit codes: 0 the pages match, 1 a page is out of date, 2 a source could not be read.
+Needs a source checkout: the pages are not in the installed package.
+
+Exit codes: 0 the pages match, 1 a page is out of date, 2 a page or a source could not be read.
 Standard library only. Set GITHUB_TOKEN to raise the API limit.
 """
 from __future__ import annotations
 
+import argparse
 import json
 import os
 import re
@@ -21,7 +25,6 @@ import sys
 import urllib.request
 from pathlib import Path
 
-DOCS = Path(__file__).resolve().parents[1] / "docs"
 ATLAS_LATEST = "https://api.github.com/repos/mitre-atlas/atlas-data/releases/latest"
 OWASP_MCP = "https://api.github.com/repos/OWASP/www-project-mcp-top-10/contents/2025"
 
@@ -64,9 +67,18 @@ def owasp_problems(page: str, filenames: list[str]) -> list[str]:
             for mid, title in rows if upstream.get(mid) != _plain(title)]
 
 
-def main() -> int:
-    atlas_page = (DOCS / "MITRE-ATLAS-MAPPING.md").read_text(encoding="utf-8")
-    owasp_page = (DOCS / "OWASP-MCP-TOP10-MAPPING.md").read_text(encoding="utf-8")
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__,
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--docs", type=Path, default=Path("docs"),
+                    help="folder that holds the mapping pages (default: ./docs)")
+    docs = ap.parse_args(argv).docs
+    try:
+        atlas_page = (docs / "MITRE-ATLAS-MAPPING.md").read_text(encoding="utf-8")
+        owasp_page = (docs / "OWASP-MCP-TOP10-MAPPING.md").read_text(encoding="utf-8")
+    except OSError as exc:
+        print(f"COULD NOT CHECK: {exc}. Run this from a source checkout, or pass --docs.")
+        return 2
     try:
         release = json.loads(fetch(ATLAS_LATEST))
         url = next(a["browser_download_url"] for a in release["assets"]
