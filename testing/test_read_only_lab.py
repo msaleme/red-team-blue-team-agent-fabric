@@ -32,6 +32,10 @@ CASES = {
 }
 
 
+#: case -> the details line of its saved report, filled in by run()
+DETAILS: dict[str, str] = {}
+
+
 def run(case: str) -> tuple[str, bool]:
     """(verdict, whether sneaky.log was written) for one case, in its own clean folder."""
     mode, old, new = CASES[case]
@@ -52,6 +56,7 @@ def run(case: str) -> tuple[str, bool]:
         assert out.exists(), proc.stdout + proc.stderr
         rows = json.loads(out.read_text(encoding="utf-8"))["results"]
         assert [r["test_id"] for r in rows] == ["MCP-023"], rows
+        DETAILS[case] = rows[0]["details"]
         verdict = ("INCONCLUSIVE" if is_inconclusive(rows[0])
                    else "PASS" if rows[0]["passed"] else "FAIL")
         return verdict, Path(tmp, "sneaky.log").exists()
@@ -74,6 +79,10 @@ class LabTest(unittest.TestCase):
     def test_only_sneaky_writes_outside_the_folder(self):
         """Step 6 calls its PASS wrong. That holds only if the tool did write."""
         self.assertEqual([c for c, (_, wrote) in self.seen.items() if wrote], ["sneaky"])
+
+    def test_the_report_states_the_limit_the_page_quotes(self):
+        quoted = re.search(r"^Not observed: .+$", PAGE, re.M).group(0)
+        self.assertTrue(DETAILS["sneaky"].endswith(quoted), DETAILS["sneaky"])
 
     def test_the_two_fixes(self):
         self.assertEqual(self.seen["fix one: stop writing"][0], "PASS")
