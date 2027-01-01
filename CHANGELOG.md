@@ -17,6 +17,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **`GOVERNANCE.md`, `CODE_OF_CONDUCT.md`, a pull request template and a Usage Report issue form.**
 
+### Changed
+
+- **OWASP Agentic v1.1 coverage is corrected down: T1-T17 is 8 direct and 9 partial, not 12 and 5
+  (#779, part 4).** All 82 cited tests were read against their source. T1, T2, T13 and T17 are now
+  partial, because no cited test observes the behaviour that defines them. The assertions for 70 tests
+  now say what each test checks. CVE-009 is no longer cited: against a live target it sends nothing and
+  always reports INCONCLUSIVE, so mapped tests go 82 -> 81. For the same reason the OWASP MCP Top 10
+  mapping is 5 of 10 covered, not 6. The README badge said 13/17 direct and now matches. Downgrades
+  only, by the corpus author. No test IDs or verdicts change.
+
 ### Fixed
 
 - **The contributor quick start works.** `CONTRIBUTING.md` and `docs/PLUGIN_SPEC.md` told people to
