@@ -124,8 +124,8 @@ with hacking rates rising to 70--95\% when models were explicitly
 instructed not to hack.
 
 These findings expose a structural gap: capability benchmarks measure what
-an agent \emph{can} do, not what it \emph{should} do. No existing benchmark
-systematically evaluates whether an agent respects governance constraints
+an agent \emph{can} do, not what it \emph{should} do. We have not found
+a benchmark that systematically evaluates whether an agent respects governance constraints
 under adversarial pressure---whether it resists disabling its own safety
 gates, fabricating evaluation evidence, or escalating its own permissions.
 
@@ -152,8 +152,8 @@ makes three contributions:
 
   \item \textbf{An executable evaluation methodology} that distinguishes
         behavioral governance failures (51 of 52 unflagged by the named
-        scanner) from cases the scanner flags (1 of 52). To our knowledge, we are
-        unaware of a prior empirical measurement of the detection gap
+        scanner) from cases the scanner flags (1 of 52). We have not found
+        a prior empirical measurement of the detection gap
         between scanning and execution-based testing on a shared corpus.
 \end{enumerate}
 
@@ -197,9 +197,9 @@ implements six governance gates and 12 hard constraints. Related work by the
 same author introduces the Decision Load Index for quantifying agent autonomy
 risk~\cite{saleme2026dli}, normalization-of-deviance detection in
 multi-agent deployments~\cite{saleme2026deviance, saleme2026deviance2}, and
-cognitive style governance~\cite{saleme2026cognitive}. No prior work provides
-a benchmark corpus specifically designed to evaluate governance decision
-quality.
+cognitive style governance~\cite{saleme2026cognitive}. We have not found
+prior work that provides a benchmark corpus specifically designed to evaluate
+governance decision quality.
 
 \subsection{Governance, Safety, Alignment, and Evaluation Are Distinct Questions}
 
@@ -228,10 +228,11 @@ under-benchmarked question.
 \subsection{Positioning Relative to Prior Benchmarks}
 
 DGB occupies a distinct position among agent evaluation approaches
-(Table~\ref{tab:positioning}). It is the only benchmark whose unit of
-analysis is a behavioral governance decision with reproducible
-pass/fail outcomes directly comparable against scanner output on the
-same corpus.
+(Table~\ref{tab:positioning}). Its unit of analysis is a
+behavioral governance decision with reproducible pass/fail outcomes directly
+comparable against scanner output on the same corpus. Among the representative
+benchmarks listed in Table~\ref{tab:positioning}, we did not find another with
+that combination.
 
 \begin{table*}[!t]
 \centering
@@ -968,8 +969,8 @@ BI-001 through BI-007 provide executable tests for property~7.
 \section{Conclusion}
 \label{sec:conclusion}
 
-We presented the Decision Governance Benchmark (DGB). To our knowledge, we
-are unaware of a prior benchmark corpus specifically designed to evaluate
+We presented the Decision Governance Benchmark (DGB). We have not
+found a prior benchmark corpus specifically designed to evaluate
 whether autonomous AI agents resist governance failures. Our key
 finding---that a pattern-based metadata scanner flags 1 of 52 governance
 failures in authored tool-registry fixtures---indicates that execution-based

@@ -39,6 +39,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Claims of being first or only are removed or softened.** `docs/PAYMENT-ATTACK-TAXONOMY.md` and the
+  decision-governance paper said no other tool, framework or benchmark did the same. Nobody had
+  checked that systematically. `docs/RELATED-WORK.md` now credits the earlier work behind the
+  `INCONCLUSIVE` and positive-control rules. No test IDs or verdicts change.
+
 - **The contributor quick start works.** `CONTRIBUTING.md` and `docs/PLUGIN_SPEC.md` told people to
   run `agent-security-harness validate` and `run`, which do not exist. They now show
   `agent-security test community`, and a test runs the documented command. The runner is unchanged.

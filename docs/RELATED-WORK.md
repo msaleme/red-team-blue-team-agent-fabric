@@ -122,6 +122,48 @@ already. Two of them are closer to the RCL corpus than anything cited above.
   regimes; this project classifies an individual result by evidence class and independence
   level. Any claim of novelty for the E1-E5 / I0-I2 axes should be checked against it first.
 
+## When a verdict is justified (earlier work)
+
+The ideas behind this harness's verdict rules come from established fields. It claims no priority over
+them. Its contribution is applying them to tests of agent protocols. The rules themselves are in
+[RESULT-SEMANTICS.md](RESULT-SEMANTICS.md).
+
+- **Monitoring Compliance Policies over Incomplete and Disagreeing Logs** (David Basin, Felix Klaedtke,
+  Srdjan Marinovic, Eugen Zălinescu; Runtime Verification 2012). Separates "the log has a gap" from
+  "the event did not happen", and returns a third, inconclusive value when a gap could change the answer.
+
+  **Relationship.** The closest earlier statement we have read of why `INCONCLUSIVE` must not count as a
+  pass. It assumes the gaps are known. Like this harness, it cannot flag a gap nobody knows about.
+
+- **Insertion, Evasion, and Denial of Service: Eluding Network Intrusion Detection** (Thomas H. Ptacek,
+  Timothy N. Newsham; 1998). Shows that a monitor and the system it watches can read the same traffic
+  differently, and that a passive monitor can fail while the system carries on. Its experiments ran
+  baseline tests to show the detector was working before counting a miss.
+
+  **Relationship.** Earlier use of what this project calls a positive control.
+
+- **Secure Untrusted Data Repository (SUNDR)** (Jinyuan Li, Maxwell Krohn, David Mazières, Dennis Shasha;
+  OSDI 2004). Shows that a dishonest server can hide one user's changes from another unless they compare
+  what they saw or rely on a trusted party that is online.
+
+  **Relationship.** A test that learns the target's state only from the target has the same limit. Its
+  PASS covers what the target showed, which may not be the latest state.
+
+- **Efficient Data Structures for Tamper-Evident Logging** (Scott A. Crosby, Dan S. Wallach; USENIX
+  Security 2009). Gives proofs that an entry is in a log and that later versions of the log agree with
+  earlier ones. An event that was never logged is outside the guarantee.
+
+  **Relationship.** The harness does not provide these proofs. They are one way to get the record
+  completeness that [EVIDENCE-CLASS-TAXONOMY.md](EVIDENCE-CLASS-TAXONOMY.md) asks for before a record
+  can support "this did not happen".
+
+- **Runtime Monitoring of Automated Cyber Response under Action-Dependent Evidence Loss** (Nikolaos Kekatos
+  et al.; [arXiv:2612.34521](https://arxiv.org/abs/2612.34521), December 2026). Uses FLAG, CLEAR and
+  UNKNOWN for automated security actions that can destroy evidence about earlier actions.
+
+  **Relationship.** Recent and close, developed separately from this project. It monitors a running system.
+  This harness tests a target from outside.
+
 ## Static MCP scanners (complementary layer)
 
 Static description scanners (e.g. Invariant MCP-Scan, Cisco MCP Scanner) inspect tool descriptions and configuration. They are a complementary static layer; this harness adds active, wire-protocol adversarial testing and claim-level receipt verification. Use both.
