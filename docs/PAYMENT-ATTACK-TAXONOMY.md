@@ -27,7 +27,7 @@ The taxonomy identifies **10 attack categories** spanning 39 individual security
 - **4 categories rated High** -- Payment replay, settlement attacks, payment channel exploitation, and cross-chain confusion can cause significant financial damage or protocol-level compromise.
 - **3 categories rated Medium** -- Payment amount manipulation, metadata exfiltration, and autonomy governance risks represent exploitable weaknesses that amplify the impact of other attacks.
 - The **402Bridge incident** (October 2025) -- in which a leaked admin private key allowed an attacker to drain $17,693 USDC from 227 wallets -- validates several categories in this taxonomy, particularly APT-01, APT-03, and APT-05.
-- No existing public framework covers agent payment security at this level of specificity. OWASP's Top 10 for Agentic Applications (2026) addresses general agent risks but does not define payment-specific threat categories.
+- We have not found another public taxonomy of agent payment attacks at this level of detail. That is the result of our own reading, not a systematic survey. OWASP's Top 10 for Agentic Applications (2026) addresses general agent risks but does not define payment-specific threat categories.
 
 This taxonomy is designed to serve as a standalone reference for security teams evaluating, deploying, or auditing AI agent payment systems.
 
@@ -759,7 +759,7 @@ The following table maps all 39 tests in the Agent Security Harness payment prot
 
 ## Acknowledgments
 
-This taxonomy was developed as part of the [Agent Security Harness](https://github.com/msaleme/red-team-blue-team-agent-fabric) project. The x402 and L402 security test harnesses that underpin this work represent the first open-source security testing tools for agent payment protocols.
+This taxonomy was developed as part of the [Agent Security Harness](https://github.com/msaleme/red-team-blue-team-agent-fabric) project. The harness's open-source x402 and L402 test modules underpin this work.
 
 ## License
 
